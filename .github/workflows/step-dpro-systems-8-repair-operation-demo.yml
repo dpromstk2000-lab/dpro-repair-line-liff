@@ -1,0 +1,218 @@
+name: STEP DPRO-SYSTEMS-8 Repair Operation Demo
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/step-dpro-systems-8-repair-operation-demo.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create and clarify repair public operation demo
+        shell: python
+        run: |
+          from pathlib import Path
+          import base64
+          import re
+
+          official_url = "https://dpro-shop.com/systems/repair"
+          portal = base64.b64decode("PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImphIj4KPGhlYWQ+CjxtZXRhIGNoYXJzZXQ9IlVURi04Ij4KPG1ldGEgbmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCwgaW5pdGlhbC1zY2FsZT0xLCB2aWV3cG9ydC1maXQ9Y292ZXIiPgo8bWV0YSBuYW1lPSJ0aGVtZS1jb2xvciIgY29udGVudD0iIzBmNzY2ZSI+CjxtZXRhIG5hbWU9InJvYm90cyIgY29udGVudD0ibm9pbmRleCxub2ZvbGxvdyxub2FyY2hpdmUiPgo8bGluayByZWw9ImNhbm9uaWNhbCIgaHJlZj0iaHR0cHM6Ly9kcHJvLXNob3AuY29tL3N5c3RlbXMvcmVwYWlyIj4KPHRpdGxlPkRQUk8g5L+u55CG5Y+X5LuYIExJTkXvvZzlhazplovmk43kvZzjg4fjg6Ljg7vnlLvpnaLkuIDopqc8L3RpdGxlPgo8c3R5bGU+Cjpyb290ewogIC0tYmc6I2VkZjVmMjsKICAtLWNhcmQ6I2ZmZjsKICAtLXRleHQ6IzE0MjMxZjsKICAtLW11dGVkOiM2NDc3NmY7CiAgLS1saW5lOiNkNWU1ZGY7CiAgLS1wcmltYXJ5OiMwZjc2NmU7CiAgLS1wcmltYXJ5LWRhcms6IzA5NWQ1NjsKICAtLXNvZnQ6I2U4ZjVmMjsKICAtLXdhcm5pbmc6I2ZmZjdlNDsKICAtLXNoYWRvdzowIDE2cHggMzhweCByZ2JhKDI1LDY3LDU4LC4xMCk7Cn0KKntib3gtc2l6aW5nOmJvcmRlci1ib3h9Cmh0bWx7c2Nyb2xsLWJlaGF2aW9yOnNtb290aDtiYWNrZ3JvdW5kOnZhcigtLWJnKX0KYm9keXsKICBtYXJnaW46MDsKICBtaW4taGVpZ2h0OjEwMHZoOwogIGNvbG9yOnZhcigtLXRleHQpOwogIGJhY2tncm91bmQ6CiAgICByYWRpYWwtZ3JhZGllbnQoY2lyY2xlIGF0IDEwJSAwLHJnYmEoMTUsMTE4LDExMCwuMTQpLHRyYW5zcGFyZW50IDMwJSksCiAgICByYWRpYWwtZ3JhZGllbnQoY2lyY2xlIGF0IDk0JSAxMCUscmdiYSg2NSwxODMsMTc2LC4xMiksdHJhbnNwYXJlbnQgMjclKSwKICAgIHZhcigtLWJnKTsKICBmb250LWZhbWlseTotYXBwbGUtc3lzdGVtLEJsaW5rTWFjU3lzdGVtRm9udCwiU2Vnb2UgVUkiLCJIaXJhZ2lubyBLYWt1IEdvdGhpYyBQcm9OIiwiWXUgR290aGljIixNZWlyeW8sc2Fucy1zZXJpZjsKICBsaW5lLWhlaWdodDoxLjY1Owp9CmF7Y29sb3I6aW5oZXJpdH0KLnBhZ2V7d2lkdGg6bWluKDExODBweCxjYWxjKDEwMCUgLSAyNHB4KSk7bWFyZ2luOjAgYXV0bztwYWRkaW5nOjIwcHggMCA0NnB4fQouaGVyb3sKICBvdmVyZmxvdzpoaWRkZW47CiAgcG9zaXRpb246cmVsYXRpdmU7CiAgcGFkZGluZzozNHB4OwogIGNvbG9yOiNmZmY7CiAgYm9yZGVyLXJhZGl1czoyN3B4OwogIGJhY2tncm91bmQ6CiAgICBsaW5lYXItZ3JhZGllbnQoMTM1ZGVnLHJnYmEoMjU1LDI1NSwyNTUsLjEwKSx0cmFuc3BhcmVudCA0NCUpLAogICAgbGluZWFyLWdyYWRpZW50KDEzNWRlZywjMDg0ZjRhLCMwZjc2NmUgNTglLCMxNTk1OGEpOwogIGJveC1zaGFkb3c6MCAyMnB4IDU1cHggcmdiYSgxNSwxMTgsMTEwLC4yMik7Cn0KLmhlcm86YWZ0ZXJ7CiAgY29udGVudDoiIjsKICBwb3NpdGlvbjphYnNvbHV0ZTsKICB3aWR0aDoyNjBweDtoZWlnaHQ6MjYwcHg7CiAgcmlnaHQ6LTg1cHg7Ym90dG9tOi0xMzBweDsKICBib3JkZXItcmFkaXVzOjUwJTsKICBiYWNrZ3JvdW5kOnJnYmEoMjU1LDI1NSwyNTUsLjA3KTsKfQoua2lja2Vye2ZvbnQtc2l6ZToxMXB4O2ZvbnQtd2VpZ2h0OjEwMDA7bGV0dGVyLXNwYWNpbmc6LjE0ZW07b3BhY2l0eTouOX0KLmhlcm8gaDF7cG9zaXRpb246cmVsYXRpdmU7ei1pbmRleDoxO21hcmdpbjoxMHB4IDAgMDtmb250LXNpemU6Y2xhbXAoMjhweCw1dncsNDlweCk7bGluZS1oZWlnaHQ6MS4yNX0KLmhlcm8gcHtwb3NpdGlvbjpyZWxhdGl2ZTt6LWluZGV4OjE7bWF4LXdpZHRoOjgzMHB4O21hcmdpbjoxM3B4IDAgMDtmb250LXNpemU6MTRweDtvcGFjaXR5Oi45M30KLmhlcm8tYWN0aW9uc3twb3NpdGlvbjpyZWxhdGl2ZTt6LWluZGV4OjE7ZGlzcGxheTpmbGV4O2dhcDo5cHg7ZmxleC13cmFwOndyYXA7bWFyZ2luLXRvcDoyMHB4fQouYnV0dG9uewogIG1pbi1oZWlnaHQ6NDVweDsKICBkaXNwbGF5OmlubGluZS1mbGV4OwogIGFsaWduLWl0ZW1zOmNlbnRlcjsKICBqdXN0aWZ5LWNvbnRlbnQ6Y2VudGVyOwogIHBhZGRpbmc6OXB4IDE1cHg7CiAgYm9yZGVyLXJhZGl1czo5OTlweDsKICB0ZXh0LWRlY29yYXRpb246bm9uZTsKICBmb250LXNpemU6MTJweDsKICBmb250LXdlaWdodDo5NTA7Cn0KLmJ1dHRvbi1saWdodHtjb2xvcjp2YXIoLS1wcmltYXJ5LWRhcmspO2JhY2tncm91bmQ6I2ZmZn0KLmJ1dHRvbi1naG9zdHtjb2xvcjojZmZmO2JvcmRlcjoxcHggc29saWQgcmdiYSgyNTUsMjU1LDI1NSwuMzUpO2JhY2tncm91bmQ6cmdiYSgyNTUsMjU1LDI1NSwuMTApfQoubm90aWNlewogIG1hcmdpbi10b3A6MTVweDsKICBwYWRkaW5nOjE1cHggMTdweDsKICBib3JkZXI6MXB4IHNvbGlkICNlNmQ0OWY7CiAgYm9yZGVyLXJhZGl1czoxNXB4OwogIGJhY2tncm91bmQ6dmFyKC0td2FybmluZyk7CiAgY29sb3I6IzcwNTAwZjsKICBmb250LXNpemU6MTJweDsKICBmb250LXdlaWdodDo3NjA7Cn0KLmRlbW8taW5mb3sKICBtYXJnaW4tdG9wOjE2cHg7CiAgZGlzcGxheTpncmlkOwogIGdyaWQtdGVtcGxhdGUtY29sdW1uczpyZXBlYXQoMyxtaW5tYXgoMCwxZnIpKTsKICBnYXA6MTBweDsKfQouZGVtby1pbmZvPmRpdnsKICBwYWRkaW5nOjE0cHg7CiAgYm9yZGVyOjFweCBzb2xpZCB2YXIoLS1saW5lKTsKICBib3JkZXItcmFkaXVzOjE1cHg7CiAgYmFja2dyb3VuZDpyZ2JhKDI1NSwyNTUsMjU1LC45Mik7CiAgYm94LXNoYWRvdzp2YXIoLS1zaGFkb3cpOwp9Ci5kZW1vLWluZm8gc21hbGx7ZGlzcGxheTpibG9jaztjb2xvcjp2YXIoLS1wcmltYXJ5KTtmb250LXNpemU6OXB4O2ZvbnQtd2VpZ2h0OjEwMDA7bGV0dGVyLXNwYWNpbmc6LjA4ZW19Ci5kZW1vLWluZm8gc3Ryb25ne2Rpc3BsYXk6YmxvY2s7bWFyZ2luLXRvcDo0cHg7Zm9udC1zaXplOjE1cHh9Ci5zZWN0aW9uLWhlYWR7bWFyZ2luOjMycHggMCAxNXB4fQouc2VjdGlvbi1oZWFkIHNtYWxse2NvbG9yOnZhcigtLXByaW1hcnkpO2ZvbnQtc2l6ZToxMHB4O2ZvbnQtd2VpZ2h0OjEwMDA7bGV0dGVyLXNwYWNpbmc6LjEyZW19Ci5zZWN0aW9uLWhlYWQgaDJ7bWFyZ2luOjVweCAwIDA7Zm9udC1zaXplOmNsYW1wKDIzcHgsNHZ3LDM0cHgpfQouc2VjdGlvbi1oZWFkIHB7bWF4LXdpZHRoOjgwMHB4O21hcmdpbjo3cHggMCAwO2NvbG9yOnZhcigtLW11dGVkKTtmb250LXNpemU6MTNweH0KLmdyaWR7ZGlzcGxheTpncmlkO2dyaWQtdGVtcGxhdGUtY29sdW1uczpyZXBlYXQoMixtaW5tYXgoMCwxZnIpKTtnYXA6MTNweH0KLmNhcmR7CiAgbWluLXdpZHRoOjA7CiAgcGFkZGluZzoyMHB4OwogIGJvcmRlcjoxcHggc29saWQgdmFyKC0tbGluZSk7CiAgYm9yZGVyLXJhZGl1czoyMHB4OwogIGJhY2tncm91bmQ6cmdiYSgyNTUsMjU1LDI1NSwuOTcpOwogIGJveC1zaGFkb3c6dmFyKC0tc2hhZG93KTsKfQouY2FyZC1udW1iZXJ7Y29sb3I6dmFyKC0tcHJpbWFyeSk7Zm9udC1zaXplOjEwcHg7Zm9udC13ZWlnaHQ6MTAwMDtsZXR0ZXItc3BhY2luZzouMWVtfQouY2FyZCBoM3ttYXJnaW46N3B4IDAgMDtmb250LXNpemU6MjFweDtsaW5lLWhlaWdodDoxLjR9Ci5jYXJkIHB7bWFyZ2luOjhweCAwIDA7Y29sb3I6dmFyKC0tbXV0ZWQpO2ZvbnQtc2l6ZToxMnB4fQoucGlsbHN7ZGlzcGxheTpmbGV4O2dhcDo2cHg7ZmxleC13cmFwOndyYXA7bWFyZ2luLXRvcDoxMnB4fQoucGlsbHMgc3BhbntwYWRkaW5nOjVweCA4cHg7Ym9yZGVyLXJhZGl1czo5OTlweDtiYWNrZ3JvdW5kOnZhcigtLXNvZnQpO2NvbG9yOnZhcigtLXByaW1hcnktZGFyayk7Zm9udC1zaXplOjlweDtmb250LXdlaWdodDo5MDB9Ci5jYXJkLW5vdGV7bWFyZ2luLXRvcDoxM3B4O3BhZGRpbmc6MTFweDtib3JkZXItcmFkaXVzOjEycHg7YmFja2dyb3VuZDojZjRmOGY2O2NvbG9yOiM0ZjY1NWQ7Zm9udC1zaXplOjExcHh9Ci5jYXJkLW5vdGUgYntjb2xvcjp2YXIoLS1wcmltYXJ5LWRhcmspfQouY2FyZC1hY3Rpb25ze2Rpc3BsYXk6Z3JpZDtncmlkLXRlbXBsYXRlLWNvbHVtbnM6MWZyIGF1dG87Z2FwOjhweDttYXJnaW4tdG9wOjE1cHh9Ci5vcGVuewogIG1pbi1oZWlnaHQ6NDRweDsKICBkaXNwbGF5OmZsZXg7CiAgYWxpZ24taXRlbXM6Y2VudGVyOwogIGp1c3RpZnktY29udGVudDpjZW50ZXI7CiAgcGFkZGluZzo5cHggMTNweDsKICBib3JkZXItcmFkaXVzOjEycHg7CiAgY29sb3I6I2ZmZjsKICBiYWNrZ3JvdW5kOmxpbmVhci1ncmFkaWVudCgxMzVkZWcsdmFyKC0tcHJpbWFyeS1kYXJrKSx2YXIoLS1wcmltYXJ5KSk7CiAgdGV4dC1kZWNvcmF0aW9uOm5vbmU7CiAgZm9udC1zaXplOjExcHg7CiAgZm9udC13ZWlnaHQ6OTUwOwp9Ci5vZmZpY2lhbHsKICBtaW4taGVpZ2h0OjQ0cHg7CiAgZGlzcGxheTpmbGV4OwogIGFsaWduLWl0ZW1zOmNlbnRlcjsKICBqdXN0aWZ5LWNvbnRlbnQ6Y2VudGVyOwogIHBhZGRpbmc6OXB4IDEzcHg7CiAgYm9yZGVyOjFweCBzb2xpZCB2YXIoLS1saW5lKTsKICBib3JkZXItcmFkaXVzOjEycHg7CiAgY29sb3I6dmFyKC0tcHJpbWFyeS1kYXJrKTsKICBiYWNrZ3JvdW5kOnZhcigtLXNvZnQpOwogIHRleHQtZGVjb3JhdGlvbjpub25lOwogIGZvbnQtc2l6ZToxMHB4OwogIGZvbnQtd2VpZ2h0Ojk1MDsKfQouZmxvd3sKICBtYXJnaW4tdG9wOjE0cHg7CiAgcGFkZGluZzoyMHB4OwogIGJvcmRlcjoxcHggc29saWQgdmFyKC0tbGluZSk7CiAgYm9yZGVyLXJhZGl1czoyMHB4OwogIGJhY2tncm91bmQ6I2ZmZjsKICBib3gtc2hhZG93OnZhcigtLXNoYWRvdyk7Cn0KLmZsb3ctZ3JpZHtkaXNwbGF5OmdyaWQ7Z3JpZC10ZW1wbGF0ZS1jb2x1bW5zOnJlcGVhdCg1LG1pbm1heCgwLDFmcikpO2dhcDo4cHh9Ci5mbG93LXN0ZXB7cGFkZGluZzoxM3B4O2JvcmRlci1yYWRpdXM6MTNweDtiYWNrZ3JvdW5kOiNmMmY4ZjZ9Ci5mbG93LXN0ZXAgYntkaXNwbGF5OmJsb2NrO2NvbG9yOnZhcigtLXByaW1hcnkpO2ZvbnQtc2l6ZToxMHB4fQouZmxvdy1zdGVwIHN0cm9uZ3tkaXNwbGF5OmJsb2NrO21hcmdpbi10b3A6NXB4O2ZvbnQtc2l6ZToxMnB4fQouZm9vdGVye21hcmdpbi10b3A6MjZweDtjb2xvcjojNzM4NDdlO2ZvbnQtc2l6ZToxMHB4O3RleHQtYWxpZ246Y2VudGVyfQpAbWVkaWEobWF4LXdpZHRoOjc2MHB4KXsKICAuaGVyb3twYWRkaW5nOjI1cHggMjBweH0KICAuZGVtby1pbmZvLC5ncmlke2dyaWQtdGVtcGxhdGUtY29sdW1uczoxZnJ9CiAgLmZsb3ctZ3JpZHtncmlkLXRlbXBsYXRlLWNvbHVtbnM6MWZyfQp9CkBtZWRpYShtYXgtd2lkdGg6NDIwcHgpewogIC5wYWdle3dpZHRoOm1pbigxMDAlIC0gMTZweCwxMTgwcHgpfQogIC5jYXJkLWFjdGlvbnN7Z3JpZC10ZW1wbGF0ZS1jb2x1bW5zOjFmcn0KfQo8L3N0eWxlPgo8L2hlYWQ+Cjxib2R5Pgo8bWFpbiBjbGFzcz0icGFnZSI+CjxzZWN0aW9uIGNsYXNzPSJoZXJvIj4KICA8ZGl2IGNsYXNzPSJraWNrZXIiPlBVQkxJQyBPUEVSQVRJT04gREVNTzwvZGl2PgogIDxoMT5EUFJPIOS/rueQhuWPl+S7mCBMSU5FPGJyPuWFrOmWi+aTjeS9nOODh+ODouODu+eUu+mdouS4gOimpzwvaDE+CiAgPHA+5L+u55CG55u46KuH44GL44KJ44CB5Y+X5LuY5YaZ55yf44CB6KaL56mN44CB5L+u55CG6YCy5o2X44CB5byV44GN5Y+W44KK44CB5L+d6Ki856K66KqN44G+44Gn44CC56K66KqN44GX44Gf44GE5b255Ymy44Gu55S76Z2i44KS6YG444Gz44CB5a6f6Zqb44Gu5pON5L2c44KS5L2T6aiT44Gn44GN44G+44GZ44CCPC9wPgogIDxkaXYgY2xhc3M9Imhlcm8tYWN0aW9ucyI+CiAgICA8YSBjbGFzcz0iYnV0dG9uIGJ1dHRvbi1saWdodCIgaHJlZj0iaHR0cHM6Ly9kcHJvLXNob3AuY29tL3N5c3RlbXMvcmVwYWlyIj7lhazlvI/jga7mqZ/og73jg7vmlpnph5HoqqzmmI7jgpLopovjgos8L2E+CiAgICA8YSBjbGFzcz0iYnV0dG9uIGJ1dHRvbi1naG9zdCIgaHJlZj0iaW5kZXguaHRtbCI+5L+u55CG55u46KuH44GL44KJ5aeL44KB44KLPC9hPgogIDwvZGl2Pgo8L3NlY3Rpb24+Cgo8ZGl2IGNsYXNzPSJub3RpY2UiPgogIOOBk+OCjOOBr+WFrOmWi+ODh+ODouOBp+OBmeOAguawj+WQjeODu+mbu+ipseeVquWPt+ODu+ODoeODvOODq+OCouODieODrOOCueODu+S/rueQhuWTgeaDheWgseOBr+OAgeW/heOBmuaetuepuuOBruWGheWuueOCkuWFpeWKm+OBl+OBpuOBj+OBoOOBleOBhOOAguWun+WcqOOBmeOCi+WAi+S6uuaDheWgseOChOWun+eJqeOBruOCt+ODquOCouODq+eVquWPt+OBr+WFpeWKm+OBl+OBquOBhOOBp+OBj+OBoOOBleOBhOOAggo8L2Rpdj4KCjxzZWN0aW9uIGNsYXNzPSJkZW1vLWluZm8iIGFyaWEtbGFiZWw9IuODh+ODouWIqeeUqOaDheWgsSI+CiAgPGRpdj48c21hbGw+REVNTyBEQVRBPC9zbWFsbD48c3Ryb25nPuS9v+eUqOOBmeOCi+aDheWgseOBr+OBmeOBueOBpuaetuepujwvc3Ryb25nPjwvZGl2PgogIDxkaXY+PHNtYWxsPkFETUlOIENPREU8L3NtYWxsPjxzdHJvbmc+5bqX6IiX5YG044OH44Oi566h55CG44Kz44O844OJ77yaMTIzNDwvc3Ryb25nPjwvZGl2PgogIDxkaXY+PHNtYWxsPk9GRklDSUFMIFBBR0U8L3NtYWxsPjxzdHJvbmc+6Kqs5piO44O75paZ6YeR44O75bCO5YWl5Yq55p6c44Gv5YWs5byP44Oa44O844K4PC9zdHJvbmc+PC9kaXY+Cjwvc2VjdGlvbj4KCjxkaXYgY2xhc3M9InNlY3Rpb24taGVhZCI+CiAgPHNtYWxsPkNIT09TRSBBIFNDUkVFTjwvc21hbGw+CiAgPGgyPueiuuiqjeOBmeOCi+eUu+mdouOCkumBuOaKnjwvaDI+CiAgPHA+5Yid44KB44Gm5L2T6aiT44GZ44KL5aC05ZCI44Gv44CBMDHjga7kv67nkIbnm7joq4fjgYvjgonpgLLjgb/jgIHpgIHkv6HlvozjgavooajnpLrjgZXjgozjgovlj5fku5jnlarlj7fjgpLkvb/jgaPjgaYwMuOBruS/rueQhueKtuazgeOCkueiuuiqjeOBl+OBpuOBj+OBoOOBleOBhOOAgjwvcD4KPC9kaXY+Cgo8c2VjdGlvbiBjbGFzcz0iZ3JpZCI+CiAgPGFydGljbGUgY2xhc3M9ImNhcmQiPgogICAgPGRpdiBjbGFzcz0iY2FyZC1udW1iZXIiPjAxIC8gQ1VTVE9NRVIgUkVDRVBUSU9OPC9kaXY+CiAgICA8aDM+44GK5a6i5qeY55SoPGJyPuS/rueQhuebuOirh+ODu+S7ruWPl+S7mDwvaDM+CiAgICA8cD7jgYrlrqLmp5jmg4XloLHjgIHkv67nkIblk4HjgIHnl4fnirbjgIHmnaXlupfluIzmnJvjgpIz5q616ZqO44Gn5YWl5Yqb44GX44CB5Luu5Y+X5LuY44KS6YCB5L+h44GX44G+44GZ44CCPC9wPgogICAgPGRpdiBjbGFzcz0icGlsbHMiPjxzcGFuPkxJTkXlj5fku5g8L3NwYW4+PHNwYW4+5L+u55CG5ZOB44O755eH54q2PC9zcGFuPjxzcGFuPuadpeW6l+W4jOacmzwvc3Bhbj48L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNhcmQtbm90ZSI+PGI+5pyA5Yid44Gr44GT44GT44GL44KJ77yaPC9iPuaetuepuuOBruawj+WQjeOBqOmbu+ipseeVquWPt+OCkuWFpeWKm+OBl+OAgemAgeS/oeW+jOOBruWPl+S7mOeVquWPt+OCkuaOp+OBiOOBpuOBj+OBoOOBleOBhOOAgjwvZGl2PgogICAgPGRpdiBjbGFzcz0iY2FyZC1hY3Rpb25zIj48YSBjbGFzcz0ib3BlbiIgaHJlZj0iaW5kZXguaHRtbCI+5L+u55CG55u46KuH44KS6ZaL44GPPC9hPjxhIGNsYXNzPSJvZmZpY2lhbCIgaHJlZj0iaHR0cHM6Ly9kcHJvLXNob3AuY29tL3N5c3RlbXMvcmVwYWlyI2Zsb3ciPuiqrOaYjjwvYT48L2Rpdj4KICA8L2FydGljbGU+CgogIDxhcnRpY2xlIGNsYXNzPSJjYXJkIj4KICAgIDxkaXYgY2xhc3M9ImNhcmQtbnVtYmVyIj4wMiAvIENVU1RPTUVSIFNUQVRVUzwvZGl2PgogICAgPGgzPuOBiuWuouanmOeUqDxicj7kv67nkIbnirbms4Hjg7vopovnqY3lm57nrZQ8L2gzPgogICAgPHA+54++5Zyo44Gu6YCy5o2X44CB5YWx5pyJ5YaZ55yf44CB6KaL56mN5YaF5a6544CB5byV44GN5Y+W44KK5LqI57SE44CB5pSv5omV44GE44CB5L+d6Ki85oOF5aCx44KS56K66KqN44GX44G+44GZ44CCPC9wPgogICAgPGRpdiBjbGFzcz0icGlsbHMiPjxzcGFuPumAsuaNlzwvc3Bhbj48c3Bhbj7opovnqY3lm57nrZQ8L3NwYW4+PHNwYW4+5byV44GN5Y+W44KK44O75L+d6Ki8PC9zcGFuPjwvZGl2PgogICAgPGRpdiBjbGFzcz0iY2FyZC1ub3RlIj48Yj7lhaXlipvmg4XloLHvvJo8L2I+MDHjgafooajnpLrjgZXjgozjgZ/lj5fku5jnlarlj7fjgajjgIEwMeOBp+WFpeWKm+OBl+OBn+aetuepuuOBrumbu+ipseeVquWPt+OCkuS9v+eUqOOBl+OBvuOBmeOAgjwvZGl2PgogICAgPGRpdiBjbGFzcz0iY2FyZC1hY3Rpb25zIj48YSBjbGFzcz0ib3BlbiIgaHJlZj0ibWVtYmVyLmh0bWwiPuS/rueQhueKtuazgeOCkumWi+OBjzwvYT48YSBjbGFzcz0ib2ZmaWNpYWwiIGhyZWY9Imh0dHBzOi8vZHByby1zaG9wLmNvbS9zeXN0ZW1zL3JlcGFpciNkZW1vIj7oqqzmmI48L2E+PC9kaXY+CiAgPC9hcnRpY2xlPgoKICA8YXJ0aWNsZSBjbGFzcz0iY2FyZCI+CiAgICA8ZGl2IGNsYXNzPSJjYXJkLW51bWJlciI+MDMgLyBSRUNFUFRJT04gSVBBRDwvZGl2PgogICAgPGgzPuWPl+S7mOOCueOCv+ODg+ODleeUqDxicj7pm7voqbHjg7vmnaXlupfjg7vlhpnnnJ88L2gzPgogICAgPHA+6Zu76Kmx5Y+X5LuY44CB5p2l5bqX5Y+X5LuY44CBTElOReS7ruWPl+S7mOOAgeacrOaXpeOBruadpeW6l+ODu+W8leOBjeWPluOCiuOAgemhp+WuouaknOe0ouOAgeWPl+S7mOWGmeecn+OCkuaTjeS9nOOBl+OBvuOBmeOAgjwvcD4KICAgIDxkaXYgY2xhc3M9InBpbGxzIj48c3Bhbj7pm7voqbHjg7vmnaXlupc8L3NwYW4+PHNwYW4+6aGn5a6i5qSc57SiPC9zcGFuPjxzcGFuPuWFqOS9k+KGkuWCt+KGkuS7mOWxnuWTgTwvc3Bhbj48L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNhcmQtbm90ZSI+PGI+44OH44Oi566h55CG44Kz44O844OJ77yaPC9iPjEyMzQ8L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImNhcmQtYWN0aW9ucyI+PGEgY2xhc3M9Im9wZW4iIGhyZWY9Im93bmVyLWlwYWQuaHRtbCI+5Y+X5LuYaVBhZOOCkumWi+OBjzwvYT48YSBjbGFzcz0ib2ZmaWNpYWwiIGhyZWY9Imh0dHBzOi8vZHByby1zaG9wLmNvbS9zeXN0ZW1zL3JlcGFpciNyb2xlcyI+6Kqs5piOPC9hPjwvZGl2PgogIDwvYXJ0aWNsZT4KCiAgPGFydGljbGUgY2xhc3M9ImNhcmQiPgogICAgPGRpdiBjbGFzcz0iY2FyZC1udW1iZXIiPjA0IC8gT1dORVIgUEM8L2Rpdj4KICAgIDxoMz7lupfoiJfnrqHnkIZQQzxicj7moYjku7bjg7vopovnqY3jg7vkvZzmpa08L2gzPgogICAgPHA+5YWo5qGI5Lu244CB5paw6KaP55u46KuH44CB5Zue562U5b6F44Gh44CB5L+u55CG5Lit44CB5a6M5LqG6YCj57Wh44CB5L+d566h5pyf6ZmQ44KS56K66KqN44GX44CB6KaL56mN44KE5L2c5qWt6KiY6Yyy44KS5pu05paw44GX44G+44GZ44CCPC9wPgogICAgPGRpdiBjbGFzcz0icGlsbHMiPjxzcGFuPuahiOS7tuaknOe0ojwvc3Bhbj48c3Bhbj7opovnqY3jg7vkvZzmpa08L3NwYW4+PHNwYW4+5pSv5omV44GE44O75byV44GN5rih44GXPC9zcGFuPjwvZGl2PgogICAgPGRpdiBjbGFzcz0iY2FyZC1ub3RlIj48Yj7jg4fjg6LnrqHnkIbjgrPjg7zjg4nvvJo8L2I+MTIzNDwvZGl2PgogICAgPGRpdiBjbGFzcz0iY2FyZC1hY3Rpb25zIj48YSBjbGFzcz0ib3BlbiIgaHJlZj0ib3duZXIuaHRtbCI+5bqX6IiX566h55CG44KS6ZaL44GPPC9hPjxhIGNsYXNzPSJvZmZpY2lhbCIgaHJlZj0iaHR0cHM6Ly9kcHJvLXNob3AuY29tL3N5c3RlbXMvcmVwYWlyI2ZlYXR1cmVzIj7oqqzmmI48L2E+PC9kaXY+CiAgPC9hcnRpY2xlPgoKICA8YXJ0aWNsZSBjbGFzcz0iY2FyZCI+CiAgICA8ZGl2IGNsYXNzPSJjYXJkLW51bWJlciI+MDUgLyBPV05FUiBTRVRUSU5HUzwvZGl2PgogICAgPGgzPuOCquODvOODiuODvOeUqDxicj7lupfoiJfpgYvnlKjoqK3lrpo8L2gzPgogICAgPHA+5bqX6IiX5oOF5aCx44CB5Za25qWt5pmC6ZaT44CB5LyR5qWt5pel44CB5Y+X5LuY5qmf6IO944CB5paZ6YeR44CB5L+d566h44CB5L+d6Ki844CB44Kr44OG44K044Oq44O844CB5LuY5bGe5ZOB5YCZ6KOc44CB5qGI5YaF5paH44KS56K66KqN44GX44G+44GZ44CCPC9wPgogICAgPGRpdiBjbGFzcz0icGlsbHMiPjxzcGFuPuWWtualreaZgumWkzwvc3Bhbj48c3Bhbj7mlpnph5Hjg7vkv53oqLw8L3NwYW4+PHNwYW4+44Kr44OG44K044Oq44O844O75qGI5YaF5paHPC9zcGFuPjwvZGl2PgogICAgPGRpdiBjbGFzcz0iY2FyZC1ub3RlIj48Yj7jg4fjg6LnrqHnkIbjgrPjg7zjg4nvvJo8L2I+MTIzNOOAguODh+ODoueSsOWig+OBruioreWumuWkieabtOOBr+OAgeeiuuiqjeW+jOOBq+WFg+OBuOaIu+OBl+OBpuOBj+OBoOOBleOBhOOAgjwvZGl2PgogICAgPGRpdiBjbGFzcz0iY2FyZC1hY3Rpb25zIj48YSBjbGFzcz0ib3BlbiIgaHJlZj0ib3duZXItc2V0dGluZ3MuaHRtbCI+5bqX6IiX6Kit5a6a44KS6ZaL44GPPC9hPjxhIGNsYXNzPSJvZmZpY2lhbCIgaHJlZj0iaHR0cHM6Ly9kcHJvLXNob3AuY29tL3N5c3RlbXMvcmVwYWlyI3NhZmV0eSI+6Kqs5piOPC9hPjwvZGl2PgogIDwvYXJ0aWNsZT4KPC9zZWN0aW9uPgoKPGRpdiBjbGFzcz0ic2VjdGlvbi1oZWFkIj4KICA8c21hbGw+UkVDT01NRU5ERUQgSk9VUk5FWTwvc21hbGw+CiAgPGgyPuOBiuOBmeOBmeOCgeOBrueiuuiqjemghjwvaDI+CjwvZGl2Pgo8c2VjdGlvbiBjbGFzcz0iZmxvdyI+CiAgPGRpdiBjbGFzcz0iZmxvdy1ncmlkIj4KICAgIDxkaXYgY2xhc3M9ImZsb3ctc3RlcCI+PGI+MDE8L2I+PHN0cm9uZz7kv67nkIbnm7joq4fjgpLpgIHkv6E8L3N0cm9uZz48L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImZsb3ctc3RlcCI+PGI+MDI8L2I+PHN0cm9uZz7lj5fku5jnlarlj7fjgpLnorroqo08L3N0cm9uZz48L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImZsb3ctc3RlcCI+PGI+MDM8L2I+PHN0cm9uZz7lj5fku5hpUGFk44Gn44GK6aCQ44GL44KKPC9zdHJvbmc+PC9kaXY+CiAgICA8ZGl2IGNsYXNzPSJmbG93LXN0ZXAiPjxiPjA0PC9iPjxzdHJvbmc+UEPjgafopovnqY3jg7vpgLLmjZc8L3N0cm9uZz48L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImZsb3ctc3RlcCI+PGI+MDU8L2I+PHN0cm9uZz7jgYrlrqLmp5jnlLvpnaLjgafnorroqo08L3N0cm9uZz48L2Rpdj4KICA8L2Rpdj4KPC9zZWN0aW9uPgoKPGRpdiBjbGFzcz0iZm9vdGVyIj5EUFJPIOS/rueQhuWPl+S7mCBMSU5F772cUFVCTElDIE9QRVJBVElPTiBERU1PPC9kaXY+CjwvbWFpbj4KPC9ib2R5Pgo8L2h0bWw+").decode("utf-8")
+          banner = base64.b64decode("PHNlY3Rpb24gY2xhc3M9InJlcGFpci1vcGVyYXRpb24tZGVtby1iYW5uZXIiIGFyaWEtbGFiZWw9IuWFrOmWi+aTjeS9nOODh+ODouOBruahiOWGhSI+CiAgPGRpdiBjbGFzcz0icmVwYWlyLW9wZXJhdGlvbi1kZW1vLWNvcHkiPgogICAgPHNtYWxsPlBVQkxJQyBPUEVSQVRJT04gREVNTzwvc21hbGw+CiAgICA8c3Ryb25nPuOBk+OCjOOBr0RQUk8g5L+u55CG5Y+X5LuYIExJTkXjga7lhazplovmk43kvZzjg4fjg6LjgafjgZk8L3N0cm9uZz4KICAgIDxzcGFuPuaetuepuuaDheWgseOBoOOBkeOCkuS9v+eUqOOBl+OAgeWun+WcqOOBmeOCi+awj+WQjeODu+mbu+ipseeVquWPt+ODu+S/rueQhuWTgeaDheWgseOBr+WFpeWKm+OBl+OBquOBhOOBp+OBj+OBoOOBleOBhOOAgjwvc3Bhbj4KICA8L2Rpdj4KICA8ZGl2IGNsYXNzPSJyZXBhaXItb3BlcmF0aW9uLWRlbW8tYWN0aW9ucyI+CiAgICA8YSBocmVmPSJkZW1vLWd1aWRlLmh0bWwiPuWFrOmWi+ODh+ODoueUu+mdouS4gOimpzwvYT4KICAgIDxhIGhyZWY9Imh0dHBzOi8vZHByby1zaG9wLmNvbS9zeXN0ZW1zL3JlcGFpciI+5YWs5byP44Gu5qmf6IO96Kqs5piOPC9hPgogIDwvZGl2Pgo8L3NlY3Rpb24+").decode("utf-8")
+          shared_css = base64.b64decode("Ci8qIERQUk8tU1lTVEVNUy04IFJFUEFJUiBPUEVSQVRJT04gREVNTyAqLwoucmVwYWlyLW9wZXJhdGlvbi1kZW1vLWJhbm5lcnsKICB3aWR0aDptaW4oMTQ1MHB4LGNhbGMoMTAwJSAtIDI0cHgpKTsKICBtYXJnaW46MTRweCBhdXRvIDA7CiAgcGFkZGluZzoxNHB4IDE2cHg7CiAgZGlzcGxheTpmbGV4OwogIGFsaWduLWl0ZW1zOmNlbnRlcjsKICBqdXN0aWZ5LWNvbnRlbnQ6c3BhY2UtYmV0d2VlbjsKICBnYXA6MTZweDsKICBjb2xvcjojMTczNTJmOwogIGJvcmRlcjoxcHggc29saWQgI2I4ZGRkNjsKICBib3JkZXItcmFkaXVzOjE2cHg7CiAgYmFja2dyb3VuZDoKICAgIHJhZGlhbC1ncmFkaWVudChjaXJjbGUgYXQgOTIlIDAscmdiYSgxNSwxMTgsMTEwLC4xMyksdHJhbnNwYXJlbnQgMzElKSwKICAgIGxpbmVhci1ncmFkaWVudCgxMzVkZWcsI2ZmZiwjZWVmOWY2KTsKICBib3gtc2hhZG93OjAgMTFweCAyOHB4IHJnYmEoMjQsNzQsNjQsLjA5KTsKICBmb250LWZhbWlseTotYXBwbGUtc3lzdGVtLEJsaW5rTWFjU3lzdGVtRm9udCwiU2Vnb2UgVUkiLCJIaXJhZ2lubyBLYWt1IEdvdGhpYyBQcm9OIiwiWXUgR290aGljIixNZWlyeW8sc2Fucy1zZXJpZjsKfQoucmVwYWlyLW9wZXJhdGlvbi1kZW1vLWNvcHl7CiAgbWluLXdpZHRoOjA7CiAgZGlzcGxheTpmbGV4OwogIGZsZXgtZGlyZWN0aW9uOmNvbHVtbjsKfQoucmVwYWlyLW9wZXJhdGlvbi1kZW1vLWNvcHkgc21hbGx7CiAgY29sb3I6IzBmNzY2ZTsKICBmb250LXNpemU6OXB4OwogIGZvbnQtd2VpZ2h0OjEwMDA7CiAgbGV0dGVyLXNwYWNpbmc6LjE0ZW07Cn0KLnJlcGFpci1vcGVyYXRpb24tZGVtby1jb3B5IHN0cm9uZ3sKICBtYXJnaW4tdG9wOjNweDsKICBmb250LXNpemU6MTVweDsKICBsaW5lLWhlaWdodDoxLjQ1Owp9Ci5yZXBhaXItb3BlcmF0aW9uLWRlbW8tY29weSBzcGFuewogIG1hcmdpbi10b3A6M3B4OwogIGNvbG9yOiM2MTc2NmY7CiAgZm9udC1zaXplOjEwcHg7CiAgZm9udC13ZWlnaHQ6NzYwOwogIGxpbmUtaGVpZ2h0OjEuNjsKfQoucmVwYWlyLW9wZXJhdGlvbi1kZW1vLWFjdGlvbnN7CiAgZmxleDowIDAgYXV0bzsKICBkaXNwbGF5OmZsZXg7CiAgZ2FwOjdweDsKICBmbGV4LXdyYXA6d3JhcDsKfQoucmVwYWlyLW9wZXJhdGlvbi1kZW1vLWFjdGlvbnMgYXsKICBtaW4taGVpZ2h0OjM4cHg7CiAgZGlzcGxheTppbmxpbmUtZmxleDsKICBhbGlnbi1pdGVtczpjZW50ZXI7CiAganVzdGlmeS1jb250ZW50OmNlbnRlcjsKICBwYWRkaW5nOjdweCAxMnB4OwogIGNvbG9yOiNmZmYhaW1wb3J0YW50OwogIGJvcmRlcjowIWltcG9ydGFudDsKICBib3JkZXItcmFkaXVzOjk5OXB4OwogIGJhY2tncm91bmQ6IzBmNzY2ZSFpbXBvcnRhbnQ7CiAgdGV4dC1kZWNvcmF0aW9uOm5vbmUhaW1wb3J0YW50OwogIGZvbnQtc2l6ZTo5cHg7CiAgZm9udC13ZWlnaHQ6OTUwOwogIGJveC1zaGFkb3c6MCA3cHggMTdweCByZ2JhKDE1LDExOCwxMTAsLjE3KTsKfQoucmVwYWlyLW9wZXJhdGlvbi1kZW1vLWFjdGlvbnMgYTpsYXN0LWNoaWxkewogIGNvbG9yOiMwOTVkNTYhaW1wb3J0YW50OwogIGJvcmRlcjoxcHggc29saWQgI2I4ZGRkNiFpbXBvcnRhbnQ7CiAgYmFja2dyb3VuZDojZThmNWYyIWltcG9ydGFudDsKICBib3gtc2hhZG93Om5vbmU7Cn0KYm9keS5yZXBhaXItb3BlcmF0aW9uLWRlbW8tcGFnZSAudmVyc2lvbiwKYm9keS5yZXBhaXItb3BlcmF0aW9uLWRlbW8tcGFnZSAuZGV2LXZlcnNpb24sCmJvZHkucmVwYWlyLW9wZXJhdGlvbi1kZW1vLXBhZ2UgLnNpZGViYXItZm9vdGVyewogIGxldHRlci1zcGFjaW5nOi4wNmVtOwp9CkBtZWRpYShtYXgtd2lkdGg6NzAwcHgpewogIC5yZXBhaXItb3BlcmF0aW9uLWRlbW8tYmFubmVyewogICAgYWxpZ24taXRlbXM6ZmxleC1zdGFydDsKICAgIGZsZXgtZGlyZWN0aW9uOmNvbHVtbjsKICB9CiAgLnJlcGFpci1vcGVyYXRpb24tZGVtby1hY3Rpb25zewogICAgd2lkdGg6MTAwJTsKICAgIGRpc3BsYXk6Z3JpZDsKICAgIGdyaWQtdGVtcGxhdGUtY29sdW1uczoxZnIgMWZyOwogIH0KfQpAbWVkaWEobWF4LXdpZHRoOjQxMHB4KXsKICAucmVwYWlyLW9wZXJhdGlvbi1kZW1vLWFjdGlvbnN7CiAgICBncmlkLXRlbXBsYXRlLWNvbHVtbnM6MWZyOwogIH0KfQpAbWVkaWEgcHJpbnR7CiAgLnJlcGFpci1vcGVyYXRpb24tZGVtby1iYW5uZXJ7ZGlzcGxheTpub25lIWltcG9ydGFudH0KfQo=").decode("utf-8")
+          css_marker = "/* DPRO-SYSTEMS-8 REPAIR OPERATION DEMO */"
+
+          screen_files = [
+              "index.html",
+              "member.html",
+              "owner-ipad.html",
+              "owner.html",
+              "owner-settings.html",
+          ]
+
+          for filename in screen_files:
+              if not Path(filename).exists():
+                  raise SystemExit(f"ERROR: required public screen not found: {filename}")
+
+          Path("demo-guide.html").write_text(portal, encoding="utf-8")
+
+          def add_body_class(text, filename):
+              match = re.search(r"<body([^>]*)>", text, flags=re.I)
+              if not match:
+                  raise SystemExit(f"ERROR: body tag not found: {filename}")
+              attrs = match.group(1)
+              if "repair-operation-demo-page" in attrs:
+                  return text
+
+              class_match = re.search(r'class="([^"]*)"', attrs)
+              if class_match:
+                  classes = class_match.group(1).strip()
+                  new_classes = (classes + " repair-operation-demo-page").strip()
+                  updated_attrs = (
+                      attrs[:class_match.start()] +
+                      f'class="{new_classes}"' +
+                      attrs[class_match.end():]
+                  )
+              else:
+                  updated_attrs = attrs + ' class="repair-operation-demo-page"'
+
+              return (
+                  text[:match.start()] +
+                  "<body" + updated_attrs + ">" +
+                  text[match.end():]
+              )
+
+          def add_title_label(text, filename):
+              match = re.search(r"<title>(.*?)</title>", text, flags=re.I | re.S)
+              if not match:
+                  raise SystemExit(f"ERROR: title tag not found: {filename}")
+              title = match.group(1).strip()
+              if "公開操作デモ" in title:
+                  return text
+              replacement = f"<title>{title}｜公開操作デモ</title>"
+              return text[:match.start()] + replacement + text[match.end():]
+
+          def add_demo_meta(text, filename):
+              if 'name="robots" content="noindex,nofollow,noarchive"' not in text:
+                  head_close = re.search(r"</head>", text, flags=re.I)
+                  if not head_close:
+                      raise SystemExit(f"ERROR: head closing tag not found: {filename}")
+                  meta = (
+                      '\n<meta name="robots" content="noindex,nofollow,noarchive">'
+                      f'\n<link rel="canonical" href="{official_url}">\n'
+                  )
+                  text = text[:head_close.start()] + meta + text[head_close.start():]
+              elif f'href="{official_url}"' not in text:
+                  head_close = re.search(r"</head>", text, flags=re.I)
+                  if not head_close:
+                      raise SystemExit(f"ERROR: head closing tag not found: {filename}")
+                  text = (
+                      text[:head_close.start()] +
+                      f'\n<link rel="canonical" href="{official_url}">\n' +
+                      text[head_close.start():]
+                  )
+              return text
+
+          def add_css(text, filename):
+              if css_marker in text:
+                  return text
+              close = re.search(r"</style>", text, flags=re.I)
+              if not close:
+                  raise SystemExit(f"ERROR: style closing tag not found: {filename}")
+              return text[:close.start()] + "\n" + shared_css.strip() + "\n" + text[close.start():]
+
+          def add_banner(text, filename):
+              element_pattern = re.compile(
+                  r'<section\b[^>]*class="[^"]*\brepair-operation-demo-banner\b[^"]*"[^>]*>',
+                  flags=re.I,
+              )
+              if element_pattern.search(text):
+                  return text
+
+              body = re.search(r"<body[^>]*>", text, flags=re.I)
+              if not body:
+                  raise SystemExit(f"ERROR: body tag not found for banner: {filename}")
+
+              return text[:body.end()] + "\n" + banner + "\n" + text[body.end():]
+
+          def replace_visible_step_labels(text):
+              pattern = re.compile(
+                  r'(<div\b[^>]*class="[^"]*\b(?:version|dev-version|sidebar-footer)\b[^"]*"[^>]*>)'
+                  r'(.*?)'
+                  r'(</div>)',
+                  flags=re.I | re.S,
+              )
+
+              def replace(match):
+                  inner = match.group(2)
+                  if "STEP REPAIR-" not in inner:
+                      return match.group(0)
+                  return (
+                      match.group(1) +
+                      "PUBLIC OPERATION DEMO" +
+                      match.group(3)
+                  )
+
+              return pattern.sub(replace, text)
+
+          for filename in screen_files:
+              text = Path(filename).read_text(encoding="utf-8")
+              text = add_title_label(text, filename)
+              text = add_demo_meta(text, filename)
+              text = add_body_class(text, filename)
+              text = add_css(text, filename)
+              text = add_banner(text, filename)
+              text = replace_visible_step_labels(text)
+
+              if filename == "index.html":
+                  text = text.replace(
+                      '写真登録機能は後続STEPで追加します。現在は、傷や故障箇所を「症状・状態」欄へ詳しくご入力ください。',
+                      '写真は来店・お預かり時に店舗iPadで登録します。傷や故障箇所は「症状・状態」欄へ詳しくご入力ください。',
+                  )
+                  text = text.replace(
+                      '受付番号は、お問い合わせ時に使用します。修理状況確認画面はSTEP REPAIR-5で追加します。',
+                      '受付番号と入力した電話番号で、修理状況確認画面から進捗・見積・引き取り情報を確認できます。',
+                  )
+
+              Path(filename).write_text(text, encoding="utf-8")
+
+          # 自動検査
+          guide = Path("demo-guide.html").read_text(encoding="utf-8")
+          assert "公開操作デモ・画面一覧" in guide
+          assert "店舗側デモ管理コード：1234" in guide
+          assert guide.count('class="card"') == 5
+          assert "system-check" not in guide
+          assert "営業前" not in guide
+          for target in screen_files:
+              assert f'href="{target}"' in guide
+
+          banner_element_pattern = re.compile(
+              r'<section\b[^>]*class="[^"]*\brepair-operation-demo-banner\b[^"]*"[^>]*>',
+              flags=re.I,
+          )
+          visible_internal_pattern = re.compile(
+              r'<div\b[^>]*class="[^"]*\b(?:version|dev-version|sidebar-footer)\b[^"]*"[^>]*>'
+              r'.*?STEP REPAIR-.*?</div>',
+              flags=re.I | re.S,
+          )
+
+          for filename in screen_files:
+              content = Path(filename).read_text(encoding="utf-8")
+              title_match = re.search(r"<title>(.*?)</title>", content, flags=re.I | re.S)
+              assert title_match and "公開操作デモ" in title_match.group(1), filename
+              assert 'name="robots" content="noindex,nofollow,noarchive"' in content, filename
+              assert f'<link rel="canonical" href="{official_url}">' in content, filename
+              assert "repair-operation-demo-page" in content, filename
+              assert banner_element_pattern.search(content), filename
+              assert css_marker in content, filename
+              assert "demo-guide.html" in content, filename
+              assert official_url in content, filename
+              assert not visible_internal_pattern.search(content), filename
+
+          intake = Path("index.html").read_text(encoding="utf-8")
+          assert "写真は来店・お預かり時に店舗iPadで登録します。" in intake
+          assert "修理状況確認画面から進捗・見積・引き取り情報を確認できます。" in intake
+          assert "写真登録機能は後続STEPで追加します" not in intake
+          assert "修理状況確認画面はSTEP REPAIR-5で追加します" not in intake
+
+          # 内部画面は変更対象外
+          assert Path("system-check.html").exists()
+
+      - name: Commit changes
+        shell: bash
+        run: |
+          git config user.name "dpro-systems-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add demo-guide.html index.html member.html owner-ipad.html owner.html owner-settings.html
+          if git diff --cached --quiet; then
+            echo "No changes needed"
+            exit 0
+          fi
+          git commit -m "STEP DPRO-SYSTEMS-8 clarify repair operation demo"
+          git push
