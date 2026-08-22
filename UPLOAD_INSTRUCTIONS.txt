@@ -1,0 +1,17 @@
+DPRO TUTORIAL REPAIR / R3 GITHUB UPLOAD
+Date: 2026-08-22
+
+Purpose: R3 First10 production candidate. R4 is NOT included.
+Repository: https://github.com/dpromstk2000-lab/dpro-repair-line-liff
+Upload page: https://github.com/dpromstk2000-lab/dpro-repair-line-liff/upload/main
+
+Upload all 5 production files at ZIP root:
+- demo-guide.html (replace existing)
+- dpro-tutorial.css
+- dpro-tutorial-bindings.js
+- dpro-tutorial-first10-data.js
+- dpro-tutorial-core.js
+
+Recommended commit message: R3 DPRO Tutorial First10
+
+Do NOT upload R4 files. After commit, return to the work chat for R3 production/live QA before R4.
