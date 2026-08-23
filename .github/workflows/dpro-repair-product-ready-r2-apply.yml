@@ -1,0 +1,255 @@
+name: DPRO REPAIR Product READY R2 Apply
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      API_BASE: https://dpro-repair-line-api.dpromstk2000.workers.dev
+      FRONT_BASE: https://dpromstk2000-lab.github.io/dpro-repair-line-liff
+      BASELINE_SOURCE: 7e22301a0135abc2a1e7eda37db8ccbed645dd10
+      WORKER_VERSION: REPAIR-PR2-WORKER-20260823
+      DATABASE_VERSION: REPAIR-DB-PR2-20260823
+      FRONTEND_VERSION: REPAIR-FRONTEND-PR2-20260823
+      ADAPTER_VERSION: DPRO-CONTROL-ADAPTER-1.0-REPAIR-R2-20260823
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Guard immutable R1 baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e "$BASELINE_SOURCE^{commit}"
+          changed="$(git diff --name-only "$BASELINE_SOURCE"...HEAD || true)"
+          if [ -n "$changed" ]; then
+            echo "$changed" | while IFS= read -r f; do
+              case "$f" in
+                .github/workflows/dpro-repair-product-ready-r2-apply.yml|.github/workflows/dpro-repair-product-ready-r2-live-qa.yml) ;;
+                *) echo "Unexpected change since R1 baseline: $f" >&2; exit 19 ;;
+              esac
+            done
+          fi
+          mkdir -p product-ready-evidence/r2-apply
+          printf '%s\n' "$BASELINE_SOURCE" > product-ready-evidence/r2-apply/baseline-source.txt
+          git rev-parse HEAD > product-ready-evidence/r2-apply/pre-apply-head.txt
+
+      - name: Require deployed R2 Worker and DB contract
+        shell: python
+        run: |
+          import json, os, urllib.request
+          from pathlib import Path
+          req=urllib.request.Request(os.environ['API_BASE'].rstrip('/')+'/api/health',headers={'Accept':'application/json','User-Agent':'DPRO-REPAIR-R2-APPLY'})
+          with urllib.request.urlopen(req,timeout=30) as r:
+              data=json.loads(r.read().decode())
+          expected={
+              'worker_version':os.environ['WORKER_VERSION'],
+              'database_version':os.environ['DATABASE_VERSION'],
+              'frontend_version':os.environ['FRONTEND_VERSION'],
+              'adapter_version':os.environ['ADAPTER_VERSION'],
+          }
+          errors=[]
+          for k,v in expected.items():
+              if data.get(k)!=v: errors.append(f'{k}={data.get(k)!r} expected {v!r}')
+          if data.get('versions_aligned') is not True: errors.append('versions_aligned != true')
+          db=data.get('database') or {}
+          if db.get('worker_service_role_boundary') is not True: errors.append('worker_service_role_boundary != true')
+          if data.get('demo_1234_production_guard') is not True: errors.append('demo_1234_production_guard != true')
+          if data.get('client_line_user_id_trusted') is not False: errors.append('client_line_user_id_trusted must be false')
+          Path('product-ready-evidence/r2-apply/worker-precheck.json').write_text(json.dumps({'health':data,'errors':errors},ensure_ascii=False,indent=2)+'\n')
+          if errors:
+              raise SystemExit('\n'.join(errors))
+
+      - name: Patch current frontend in place
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/dpro_repair_r2_patch.py <<'PY'
+          from pathlib import Path
+          import re, sys
+
+          FRONTEND_VERSION='REPAIR-FRONTEND-PR2-20260823'
+          CORE=['index.html','member.html','owner.html','owner-ipad.html','owner-settings.html','system-check.html']
+          ADMIN=['owner.html','owner-ipad.html','owner-settings.html','system-check.html']
+          root=Path(sys.argv[1] if len(sys.argv)>1 else '.')
+
+          def add_meta(text):
+              if 'name="dpro-frontend-version"' in text:
+                  return text
+              patterns=['<meta charset="UTF-8" />','<meta charset="UTF-8">','<meta charset="utf-8"/>','<meta charset="utf-8">']
+              for p in patterns:
+                  if p in text:
+                      return text.replace(p,p+f'\n<meta name="dpro-frontend-version" content="{FRONTEND_VERSION}" />',1)
+              raise RuntimeError('charset meta not found')
+
+          def harden_admin_fetch(text, filename):
+              # Do not send admin credentials in query strings.
+              text=re.sub(r'&admin_key=\$\{encodeURIComponent\(\s*state\.adminKey\s*\)\}', '', text)
+              # Add header injection once inside fetchJson.
+              if 'requestHeaders.set("X-Admin-Key", state.adminKey)' not in text:
+                  marker='''      try {\n        const response = await fetch(url, {\n          cache: "no-store",\n          ...options,\n          signal: controller.signal,'''
+                  if marker not in text:
+                      marker='''      try {\n        const response = await fetch(url, {\n          cache: "no-store",\n          ...options,\n          signal: controller.signal,'''
+                  replacement='''      try {\n        const requestHeaders = new Headers(options.headers || {});\n        if (state.adminKey && String(url).startsWith(API_BASE) && String(url).includes("/api/admin/")) {\n          requestHeaders.set("X-Admin-Key", state.adminKey);\n        }\n        const response = await fetch(url, {\n          cache: "no-store",\n          ...options,\n          headers: requestHeaders,\n          signal: controller.signal,'''
+                  if marker not in text:
+                      raise RuntimeError(f'{filename}: fetchJson marker not found')
+                  text=text.replace(marker,replacement,1)
+              return text
+
+          def patch_owner_settings(text):
+              if 'id="specialOpenDate"' not in text:
+                  anchor='''          <div id="temporaryClosedDates" class="chip-list"></div>\n        </div>'''
+                  insertion='''          <div id="temporaryClosedDates" class="chip-list"></div>\n        </div>\n\n        <div style="margin-top:18px">\n          <label for="specialOpenDate">特別営業日</label>\n          <div class="form-grid" style="margin-top:10px">\n            <input id="specialOpenDate" type="date" aria-label="特別営業日" />\n            <input id="specialOpenStart" type="time" step="1800" value="10:00" aria-label="特別営業開始" />\n            <input id="specialOpenEnd" type="time" step="1800" value="17:00" aria-label="特別営業終了" />\n            <button id="addSpecialOpenButton" class="btn btn-soft" type="button">特別営業を追加</button>\n          </div>\n          <div class="field-note">臨時休業と同日なら臨時休業を優先します。</div>\n          <div id="specialOpenList" class="chip-list"></div>\n        </div>'''
+                  if anchor not in text: raise RuntimeError('owner-settings: hours HTML anchor missing')
+                  text=text.replace(anchor,insertion,1)
+
+              text=text.replace('''      temporaryClosedDates: [],\n      categoryOptions: [],''','''      temporaryClosedDates: [],\n      specialOpenHours: {},\n      categoryOptions: [],''',1)
+              text=text.replace('''      temporaryClosedDates: document.getElementById("temporaryClosedDates"),\n      bookingHorizonDays:''','''      temporaryClosedDates: document.getElementById("temporaryClosedDates"),\n      specialOpenDate: document.getElementById("specialOpenDate"),\n      specialOpenStart: document.getElementById("specialOpenStart"),\n      specialOpenEnd: document.getElementById("specialOpenEnd"),\n      addSpecialOpenButton: document.getElementById("addSpecialOpenButton"),\n      specialOpenList: document.getElementById("specialOpenList"),\n      bookingHorizonDays:''',1)
+
+              if 'addSpecialOpenDate' not in text:
+                  anchor='''      el.temporaryClosedDates.addEventListener("click", (event) => {\n        const button = event.target.closest("[data-remove-date]");\n        if (!button) return;\n        state.temporaryClosedDates = state.temporaryClosedDates.filter(\n          (date) => date !== button.dataset.removeDate\n        );\n        renderTemporaryClosedDates();\n        markDirty();\n      });'''
+                  ins=anchor+'''\n\n      el.addSpecialOpenButton.addEventListener("click", addSpecialOpenDate);\n      el.specialOpenList.addEventListener("click", (event) => {\n        const button = event.target.closest("[data-remove-special-open]");\n        if (!button) return;\n        delete state.specialOpenHours[button.dataset.removeSpecialOpen];\n        renderSpecialOpenHours();\n        markDirty();\n      });'''
+                  if anchor not in text: raise RuntimeError('owner-settings: bind anchor missing')
+                  text=text.replace(anchor,ins,1)
+
+              anchor='''      state.temporaryClosedDates =\n        Array.isArray(settings.temporary_closed_dates)\n          ? [...settings.temporary_closed_dates].sort()\n          : [];\n      renderTemporaryClosedDates();'''
+              if 'state.specialOpenHours =' not in text:
+                  ins=anchor+'''\n\n      state.specialOpenHours =\n        settings.special_open_hours && typeof settings.special_open_hours === "object"\n          ? deepClone(settings.special_open_hours)\n          : {};\n      renderSpecialOpenHours();'''
+                  if anchor not in text: raise RuntimeError('owner-settings: apply anchor missing')
+                  text=text.replace(anchor,ins,1)
+
+              if 'function renderSpecialOpenHours()' not in text:
+                  anchor='''    function renderMessageTemplates() {'''
+                  funcs='''    function renderSpecialOpenHours() {\n      const entries = Object.entries(state.specialOpenHours || {}).sort(([a],[b]) => a.localeCompare(b));\n      if (!entries.length) {\n        el.specialOpenList.innerHTML = '<span class="field-note">特別営業日は登録されていません。</span>';\n        return;\n      }\n      el.specialOpenList.innerHTML = entries.map(([date, hours]) => `\n        <span class="date-chip">\n          ${escapeHtml(formatDate(date))} ${escapeHtml(hours.open || "")}〜${escapeHtml(hours.close || "")}\n          <button type="button" data-remove-special-open="${escapeHtml(date)}" aria-label="削除">×</button>\n        </span>\n      `).join("");\n    }\n\n    function addSpecialOpenDate() {\n      const date = el.specialOpenDate.value;\n      const open = el.specialOpenStart.value;\n      const close = el.specialOpenEnd.value;\n      if (!date || !open || !close) { showToast("特別営業日と営業時間を入力してください。", true); return; }\n      if (open >= close) { showToast("特別営業の終了時刻は開始時刻より後にしてください。", true); return; }\n      state.specialOpenHours[date] = { open, close };\n      renderSpecialOpenHours();\n      markDirty();\n      el.specialOpenDate.value = "";\n    }\n\n'''+anchor
+                  if anchor not in text: raise RuntimeError('owner-settings: function anchor missing')
+                  text=text.replace(anchor,funcs,1)
+
+              text=text.replace('''          temporary_closed_dates: [...state.temporaryClosedDates],\n          category_options:''','''          temporary_closed_dates: [...state.temporaryClosedDates],\n          special_open_hours: deepClone(state.specialOpenHours),\n          category_options:''',1)
+
+              if '"特別営業日"' not in text[text.find('function buildChangeSummary'):]:
+                  anchor='''      push(\n        "臨時休業日",\n        before.settings.temporary_closed_dates?.length || 0,\n        after.settings.temporary_closed_dates?.length || 0,\n        "件"\n      );'''
+                  ins=anchor+'''\n      push(\n        "特別営業日",\n        Object.keys(before.settings.special_open_hours || {}).length,\n        Object.keys(after.settings.special_open_hours || {}).length,\n        "件"\n      );'''
+                  if anchor in text: text=text.replace(anchor,ins,1)
+              return text
+
+          for fn in CORE:
+              p=root/fn
+              if not p.exists(): raise SystemExit(f'missing {p}')
+              t=p.read_text(encoding='utf-8')
+              t=add_meta(t)
+              if fn in ADMIN: t=harden_admin_fetch(t,fn)
+              if fn=='owner-settings.html': t=patch_owner_settings(t)
+              p.write_text(t,encoding='utf-8')
+
+          # Strict source assertions.
+          for fn in CORE:
+              t=(root/fn).read_text(encoding='utf-8')
+              assert f'name="dpro-frontend-version" content="{FRONTEND_VERSION}"' in t, fn
+          for fn in ADMIN:
+              t=(root/fn).read_text(encoding='utf-8')
+              assert 'requestHeaders.set("X-Admin-Key", state.adminKey)' in t, fn
+              assert 'admin_key=${encodeURIComponent(state.adminKey)}' not in t, fn
+          os=(root/'owner-settings.html').read_text(encoding='utf-8')
+          assert 'special_open_hours: deepClone(state.specialOpenHours)' in os
+          assert 'id="specialOpenDate"' in os
+          print('PATCH_OK')
+
+          PY
+          python3 /tmp/dpro_repair_r2_patch.py .
+
+      - name: Frontend source QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          python3 <<'PY'
+          from pathlib import Path
+          import re, subprocess, json
+          core=['index.html','member.html','owner.html','owner-ipad.html','owner-settings.html','system-check.html']
+          admin=['owner.html','owner-ipad.html','owner-settings.html','system-check.html']
+          report={'files':{},'ok':True}
+          for fn in core:
+              text=Path(fn).read_text(encoding='utf-8')
+              item={
+                  'frontendVersion': 'REPAIR-FRONTEND-PR2-20260823' in text,
+                  'adminHeader': (fn not in admin) or 'requestHeaders.set("X-Admin-Key", state.adminKey)' in text,
+                  'adminQueryRemoved': (fn not in admin) or 'admin_key=${encodeURIComponent(state.adminKey)}' not in text,
+              }
+              blocks=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',text,re.S|re.I)
+              item['scriptBlocks']=len(blocks)
+              item['syntax']=True
+              for i,b in enumerate(blocks):
+                  if not b.strip(): continue
+                  p=Path('/tmp')/f'{Path(fn).stem}-{i}.js'; p.write_text(b,encoding='utf-8')
+                  r=subprocess.run(['node','--check',str(p)],capture_output=True,text=True)
+                  if r.returncode:
+                      item['syntax']=False; item['syntaxError']=r.stderr[-2000:]
+              item['ok']=all(v is True for k,v in item.items() if k in ('frontendVersion','adminHeader','adminQueryRemoved','syntax'))
+              report['files'][fn]=item
+              report['ok']=report['ok'] and item['ok']
+          owner_settings=Path('owner-settings.html').read_text(encoding='utf-8')
+          report['specialOpenUI']='id="specialOpenDate"' in owner_settings and 'special_open_hours: deepClone(state.specialOpenHours)' in owner_settings
+          report['ok']=report['ok'] and report['specialOpenUI']
+          Path('product-ready-evidence/r2-apply/frontend-source-qa.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+          if not report['ok']: raise SystemExit('frontend source QA failed')
+          PY
+
+      - name: Commit Product READY R2 frontend remediation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html member.html owner.html owner-ipad.html owner-settings.html system-check.html
+          if git diff --cached --quiet; then
+            echo "No frontend changes required"
+          else
+            git commit -m "REPAIR Product READY R2 frontend/security contract"
+            git push origin HEAD:main
+          fi
+          git rev-parse HEAD | tee product-ready-evidence/r2-apply/source-head-after.txt
+          git show --stat --oneline --no-renames HEAD > product-ready-evidence/r2-apply/commit-stat.txt
+
+      - name: Wait for GitHub Pages R2 frontend marker
+        shell: python
+        run: |
+          import os,time,urllib.request,json
+          from pathlib import Path
+          base=os.environ['FRONT_BASE'].rstrip('/')
+          paths=['index.html','member.html','owner.html','owner-ipad.html','owner-settings.html','system-check.html']
+          result={}
+          for path in paths:
+              ok=False; last=''
+              for attempt in range(60):
+                  try:
+                      u=f'{base}/{path}?r2={int(time.time())}'
+                      req=urllib.request.Request(u,headers={'Cache-Control':'no-cache','User-Agent':'DPRO-REPAIR-R2-APPLY'})
+                      with urllib.request.urlopen(req,timeout=20) as r:
+                          text=r.read().decode('utf-8','replace'); status=r.status
+                      ok=status==200 and 'REPAIR-FRONTEND-PR2-20260823' in text
+                      last=f'HTTP {status} marker={ok}'
+                  except Exception as e:
+                      last=str(e)
+                  if ok: break
+                  time.sleep(5)
+              result[path]={'ok':ok,'last':last}
+              if not ok: break
+          overall=all(v['ok'] for v in result.values()) and len(result)==len(paths)
+          Path('product-ready-evidence/r2-apply/pages-publish.json').write_text(json.dumps({'ok':overall,'files':result},ensure_ascii=False,indent=2)+'\n')
+          if not overall: raise SystemExit('GitHub Pages R2 marker was not published')
+
+      - name: Upload apply evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dpro-repair-product-ready-r2-apply
+          path: product-ready-evidence/r2-apply
+          if-no-files-found: error
