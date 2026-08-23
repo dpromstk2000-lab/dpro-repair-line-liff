@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
 <meta name="dpro-frontend-version" content="REPAIR-FRONTEND-PR2-20260823" />
+<meta name="dpro-auth-version" content="REPAIR-AUTH-PR2.1-20260823" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
   <meta name="format-detection" content="telephone=no" />
@@ -1419,7 +1420,7 @@
 
       try {
         const requestHeaders = new Headers(options.headers || {});
-        if (state.adminKey && String(url).startsWith(API_BASE) && String(url).includes("/api/admin/")) {
+        if (state.adminKey && String(url).startsWith(API_BASE)) {
           requestHeaders.set("X-Admin-Key", state.adminKey);
         }
         const response = await fetch(url, {
