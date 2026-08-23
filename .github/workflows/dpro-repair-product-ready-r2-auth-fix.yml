@@ -1,0 +1,195 @@
+name: DPRO REPAIR Product READY R2 Auth Fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      API_BASE: https://dpro-repair-line-api.dpromstk2000.workers.dev
+      FRONT_BASE: https://dpromstk2000-lab.github.io/dpro-repair-line-liff
+      EXPECTED_PRE_FIX_HEAD: 411e9b159a36ee1c05f9c27cec29c9b56f80ce19
+      AUTH_VERSION: REPAIR-AUTH-PR2.1-20260823
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Guard exact R2 pre-fix source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_PRE_FIX_HEAD" || {
+            echo "Unexpected HEAD. Do not auto-fix over unknown changes." >&2
+            echo "actual=$(git rev-parse HEAD)" >&2
+            echo "expected=$EXPECTED_PRE_FIX_HEAD" >&2
+            exit 19
+          }
+          mkdir -p product-ready-evidence/r2-auth-fix
+          git rev-parse HEAD > product-ready-evidence/r2-auth-fix/pre-fix-head.txt
+
+      - name: Confirm R2 Worker production auth contract
+        shell: python
+        run: |
+          import json, os, urllib.request
+          from pathlib import Path
+          req=urllib.request.Request(
+              os.environ["API_BASE"].rstrip("/")+"/api/health",
+              headers={"Accept":"application/json","User-Agent":"DPRO-REPAIR-R2-AUTH-FIX"}
+          )
+          with urllib.request.urlopen(req,timeout=30) as r:
+              data=json.loads(r.read().decode())
+          errors=[]
+          if data.get("worker_version")!="REPAIR-PR2-WORKER-20260823":
+              errors.append("unexpected worker_version")
+          if data.get("demo_1234_production_guard") is not True:
+              errors.append("demo_1234_production_guard != true")
+          if data.get("versions_aligned") is not True:
+              errors.append("versions_aligned != true")
+          Path("product-ready-evidence/r2-auth-fix/worker-health.json").write_text(
+              json.dumps({"health":data,"errors":errors},ensure_ascii=False,indent=2)+"\n"
+          )
+          if errors:
+              raise SystemExit("\n".join(errors))
+
+      - name: Fix admin header for all same Worker API calls
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+
+          files=["owner.html","owner-ipad.html","owner-settings.html","system-check.html"]
+          old='state.adminKey && String(url).startsWith(API_BASE) && String(url).includes("/api/admin/")'
+          new='state.adminKey && String(url).startsWith(API_BASE)'
+          marker='<meta name="dpro-auth-version" content="REPAIR-AUTH-PR2.1-20260823" />'
+
+          changed=[]
+          for fn in files:
+              p=Path(fn)
+              text=p.read_text(encoding="utf-8")
+
+              if old in text:
+                  text=text.replace(old,new)
+              elif new not in text:
+                  raise SystemExit(f"{fn}: expected fetchJson auth condition not found")
+
+              if 'name="dpro-auth-version"' not in text:
+                  anchor='<meta name="dpro-frontend-version" content="REPAIR-FRONTEND-PR2-20260823" />'
+                  if anchor not in text:
+                      raise SystemExit(f"{fn}: frontend marker missing")
+                  text=text.replace(anchor,anchor+"\n"+marker,1)
+
+              # No admin credential is allowed in URL query strings.
+              if re.search(r'admin_key=\$\{encodeURIComponent\(\s*state\.adminKey\s*\)\}', text):
+                  raise SystemExit(f"{fn}: admin_key still present in URL")
+
+              p.write_text(text,encoding="utf-8")
+              changed.append(fn)
+
+          print("AUTH_FIX_OK", ",".join(changed))
+
+      - name: Auth source QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          python3 <<'PY'
+          from pathlib import Path
+          import re, subprocess, json
+
+          files=["owner.html","owner-ipad.html","owner-settings.html","system-check.html"]
+          report={"ok":True,"files":{}}
+          for fn in files:
+              text=Path(fn).read_text(encoding="utf-8")
+              item={
+                  "authVersion":"REPAIR-AUTH-PR2.1-20260823" in text,
+                  "allApiHeader":'state.adminKey && String(url).startsWith(API_BASE)' in text,
+                  "restrictedAdminOnly":'String(url).includes("/api/admin/")' not in text,
+                  "adminQueryRemoved":re.search(r'admin_key=\$\{encodeURIComponent\(\s*state\.adminKey\s*\)\}',text) is None,
+                  "headerSet":'requestHeaders.set("X-Admin-Key", state.adminKey)' in text,
+                  "syntax":True,
+              }
+              blocks=re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',text,re.S|re.I)
+              for i,b in enumerate(blocks):
+                  if not b.strip(): continue
+                  p=Path("/tmp")/f"auth-{Path(fn).stem}-{i}.js"
+                  p.write_text(b,encoding="utf-8")
+                  r=subprocess.run(["node","--check",str(p)],capture_output=True,text=True)
+                  if r.returncode:
+                      item["syntax"]=False
+                      item["syntaxError"]=r.stderr[-1500:]
+              item["ok"]=all(v is True for k,v in item.items() if k!="ok" and k!="syntaxError")
+              report["files"][fn]=item
+              report["ok"]=report["ok"] and item["ok"]
+
+          Path("product-ready-evidence/r2-auth-fix/auth-source-qa.json").write_text(
+              json.dumps(report,ensure_ascii=False,indent=2)+"\n"
+          )
+          if not report["ok"]:
+              raise SystemExit("auth source QA failed")
+          PY
+
+      - name: Commit auth boundary fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add owner.html owner-ipad.html owner-settings.html system-check.html
+          git commit -m "REPAIR R2 fix production admin header boundary"
+          git push origin HEAD:main
+          git rev-parse HEAD | tee product-ready-evidence/r2-auth-fix/source-head-after.txt
+          git show --stat --oneline --no-renames HEAD > product-ready-evidence/r2-auth-fix/commit-stat.txt
+
+      - name: Wait for GitHub Pages auth marker
+        shell: python
+        run: |
+          import os,time,urllib.request,json
+          from pathlib import Path
+
+          base=os.environ["FRONT_BASE"].rstrip("/")
+          paths=["owner.html","owner-ipad.html","owner-settings.html","system-check.html"]
+          marker='REPAIR-AUTH-PR2.1-20260823'
+          result={}
+          for path in paths:
+              ok=False
+              last=""
+              for attempt in range(60):
+                  try:
+                      u=f"{base}/{path}?authfix={int(time.time())}"
+                      req=urllib.request.Request(
+                          u,
+                          headers={"Cache-Control":"no-cache","User-Agent":"DPRO-REPAIR-R2-AUTH-FIX"}
+                      )
+                      with urllib.request.urlopen(req,timeout=20) as r:
+                          text=r.read().decode("utf-8","replace")
+                          status=r.status
+                      ok=status==200 and marker in text
+                      last=f"HTTP {status} marker={ok}"
+                  except Exception as e:
+                      last=str(e)
+                  if ok: break
+                  time.sleep(5)
+              result[path]={"ok":ok,"last":last}
+              if not ok: break
+
+          overall=len(result)==len(paths) and all(x["ok"] for x in result.values())
+          Path("product-ready-evidence/r2-auth-fix/pages-auth-publish.json").write_text(
+              json.dumps({"ok":overall,"files":result},ensure_ascii=False,indent=2)+"\n"
+          )
+          if not overall:
+              raise SystemExit("GitHub Pages auth marker was not published")
+
+      - name: Upload auth-fix evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dpro-repair-product-ready-r2-auth-fix
+          path: product-ready-evidence/r2-auth-fix
+          if-no-files-found: error
