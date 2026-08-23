@@ -21,18 +21,23 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Guard exact R2 pre-fix source
+      - name: Guard R2 pre-fix source
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_PRE_FIX_HEAD" || {
-            echo "Unexpected HEAD. Do not auto-fix over unknown changes." >&2
-            echo "actual=$(git rev-parse HEAD)" >&2
-            echo "expected=$EXPECTED_PRE_FIX_HEAD" >&2
-            exit 19
-          }
+          git cat-file -e "$EXPECTED_PRE_FIX_HEAD^{commit}"
+          changed="$(git diff --name-only "$EXPECTED_PRE_FIX_HEAD"...HEAD || true)"
+          if [ -n "$changed" ]; then
+            echo "$changed" | while IFS= read -r f; do
+              case "$f" in
+                .github/workflows/dpro-repair-product-ready-r2-auth-fix.yml) ;;
+                *) echo "Unexpected change since R2 pre-fix source: $f" >&2; exit 19 ;;
+              esac
+            done
+          fi
           mkdir -p product-ready-evidence/r2-auth-fix
           git rev-parse HEAD > product-ready-evidence/r2-auth-fix/pre-fix-head.txt
+          printf '%s\n' "$EXPECTED_PRE_FIX_HEAD" > product-ready-evidence/r2-auth-fix/expected-pre-fix-source.txt
 
       - name: Confirm R2 Worker production auth contract
         shell: python
