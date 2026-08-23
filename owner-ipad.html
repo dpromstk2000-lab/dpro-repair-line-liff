@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
+<meta name="dpro-frontend-version" content="REPAIR-FRONTEND-PR2-20260823" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
   <meta name="format-detection" content="telephone=no" />
@@ -2292,7 +2293,7 @@ body.repair-operation-demo-page .sidebar-footer{
 
       try {
         const response = await fetchJson(
-          `${API_BASE}/api/admin/dashboard?shop_code=${encodeURIComponent(state.shopCode)}&admin_key=${encodeURIComponent(state.adminKey)}`
+          `${API_BASE}/api/admin/dashboard?shop_code=${encodeURIComponent(state.shopCode)}`
         );
 
         state.dashboard = response;
@@ -2556,7 +2557,7 @@ body.repair-operation-demo-page .sidebar-footer{
 
       try {
         const detail = await fetchJson(
-          `${API_BASE}/api/orders/${encodeURIComponent(orderId)}?shop_code=${encodeURIComponent(state.shopCode)}&admin_key=${encodeURIComponent(state.adminKey)}`
+          `${API_BASE}/api/orders/${encodeURIComponent(orderId)}?shop_code=${encodeURIComponent(state.shopCode)}`
         );
 
         state.selectedOrderId = orderId;
@@ -2788,7 +2789,7 @@ body.repair-operation-demo-page .sidebar-footer{
 
       try {
         const response = await fetchJson(
-          `${API_BASE}/api/customers/search?shop_code=${encodeURIComponent(state.shopCode)}&admin_key=${encodeURIComponent(state.adminKey)}&q=${encodeURIComponent(query)}&limit=30`
+          `${API_BASE}/api/customers/search?shop_code=${encodeURIComponent(state.shopCode)}&q=${encodeURIComponent(query)}&limit=30`
         );
 
         const customers = response.customers || [];
@@ -2838,7 +2839,7 @@ body.repair-operation-demo-page .sidebar-footer{
 
       try {
         const itemsResponse = await fetchJson(
-          `${API_BASE}/api/customers/${encodeURIComponent(customerId)}/items?shop_code=${encodeURIComponent(state.shopCode)}&admin_key=${encodeURIComponent(state.adminKey)}`
+          `${API_BASE}/api/customers/${encodeURIComponent(customerId)}/items?shop_code=${encodeURIComponent(state.shopCode)}`
         );
 
         state.selectedCustomer = customer;
@@ -3115,7 +3116,7 @@ body.repair-operation-demo-page .sidebar-footer{
 
     async function openDeliveryModal(orderId) {
       if(!orderId)return;setLoading(true,"お渡し情報を読み込んでいます…");
-      try{const d=await fetchJson(`${API_BASE}/api/orders/${encodeURIComponent(orderId)}?shop_code=${encodeURIComponent(state.shopCode)}&admin_key=${encodeURIComponent(state.adminKey)}`);state.deliveryOrderId=orderId;state.deliveryDetail=d;const s=d.payment_summary||{},a=d.accessories||[],u=a.filter(x=>x.received_confirmed===true&&x.delivered_confirmed!==true);el.deliveryModalSubtitle.textContent=`${d.order.order_number}｜${d.customer.customer_name}`;el.deliverySummary.innerHTML=`<div class="delivery-summary-box"><span class="field-note">お見積もり</span><strong>${formatMoney(s.estimate_total||0)}</strong></div><div class="delivery-summary-box"><span class="field-note">入金済み</span><strong>${formatMoney(s.net_paid||0)}</strong></div><div class="delivery-summary-box"><span class="field-note">未払い残額</span><strong>${formatMoney(s.balance_due||0)}</strong></div>`;el.deliveryAccessories.innerHTML=`<div class="detail-title">返却する付属品</div>${a.length?`<dl class="detail-list">${a.map(x=>`<dt>${escapeHtml(x.accessory_name)}</dt><dd>${escapeHtml(String(x.quantity))}点｜${x.delivered_confirmed?"返却済み":"今回返却"}</dd>`).join("")}</dl>`:'<div class="field-note">付属品登録はありません。</div>'}`;el.deliveryAccessoriesConfirmed.checked=u.length===0;el.deliveryRecordPayment.checked=Number(s.balance_due||0)>0;el.deliveryPaymentMethod.value="cash";el.deliveryPaymentAmount.value=String(Number(s.balance_due||0));el.deliveryAllowUnpaid.checked=false;el.deliveryCreateWarranty.checked=true;el.deliveryWarrantyDays.value="90";el.deliveryComment.value="";el.deliveryError.textContent="";updateDeliveryPaymentFields();el.deliveryModalBackdrop.classList.remove("hidden");document.body.style.overflow="hidden";}catch(e){showToast(e.message||"お渡し情報を取得できませんでした。",true);}finally{setLoading(false);}}
+      try{const d=await fetchJson(`${API_BASE}/api/orders/${encodeURIComponent(orderId)}?shop_code=${encodeURIComponent(state.shopCode)}`);state.deliveryOrderId=orderId;state.deliveryDetail=d;const s=d.payment_summary||{},a=d.accessories||[],u=a.filter(x=>x.received_confirmed===true&&x.delivered_confirmed!==true);el.deliveryModalSubtitle.textContent=`${d.order.order_number}｜${d.customer.customer_name}`;el.deliverySummary.innerHTML=`<div class="delivery-summary-box"><span class="field-note">お見積もり</span><strong>${formatMoney(s.estimate_total||0)}</strong></div><div class="delivery-summary-box"><span class="field-note">入金済み</span><strong>${formatMoney(s.net_paid||0)}</strong></div><div class="delivery-summary-box"><span class="field-note">未払い残額</span><strong>${formatMoney(s.balance_due||0)}</strong></div>`;el.deliveryAccessories.innerHTML=`<div class="detail-title">返却する付属品</div>${a.length?`<dl class="detail-list">${a.map(x=>`<dt>${escapeHtml(x.accessory_name)}</dt><dd>${escapeHtml(String(x.quantity))}点｜${x.delivered_confirmed?"返却済み":"今回返却"}</dd>`).join("")}</dl>`:'<div class="field-note">付属品登録はありません。</div>'}`;el.deliveryAccessoriesConfirmed.checked=u.length===0;el.deliveryRecordPayment.checked=Number(s.balance_due||0)>0;el.deliveryPaymentMethod.value="cash";el.deliveryPaymentAmount.value=String(Number(s.balance_due||0));el.deliveryAllowUnpaid.checked=false;el.deliveryCreateWarranty.checked=true;el.deliveryWarrantyDays.value="90";el.deliveryComment.value="";el.deliveryError.textContent="";updateDeliveryPaymentFields();el.deliveryModalBackdrop.classList.remove("hidden");document.body.style.overflow="hidden";}catch(e){showToast(e.message||"お渡し情報を取得できませんでした。",true);}finally{setLoading(false);}}
     function closeDeliveryModal(force=false){if(state.loading&&!force)return;state.deliveryOrderId=null;state.deliveryDetail=null;el.deliveryModalBackdrop.classList.add("hidden");document.body.style.overflow="";}
     function updateDeliveryPaymentFields(){const x=el.deliveryRecordPayment.checked;el.deliveryPaymentMethod.disabled=!x;el.deliveryPaymentAmount.disabled=!x;}
     async function saveDelivery(){if(!state.deliveryOrderId)return;state.loading=true;setLoading(true,"お渡し完了を保存しています…");try{await fetchJson(`${API_BASE}/api/orders/${encodeURIComponent(state.deliveryOrderId)}/deliver`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({shop_code:state.shopCode,admin_key:state.adminKey,confirm_accessories_returned:el.deliveryAccessoriesConfirmed.checked,record_payment:el.deliveryRecordPayment.checked,payment_method:el.deliveryPaymentMethod.value,payment_amount:el.deliveryPaymentAmount.value,allow_unpaid_delivery:el.deliveryAllowUnpaid.checked,create_warranty:el.deliveryCreateWarranty.checked,warranty_days:Number(el.deliveryWarrantyDays.value||0),comment:el.deliveryComment.value.trim()||null,source_screen:"owner-ipad.html"})});const id=state.deliveryOrderId;state.loading=false;closeDeliveryModal(true);closeDrawer();showToast("お渡し・お会計・保証を完了しました。");await loadDashboard();await openOrder(id);}catch(e){state.loading=false;el.deliveryError.textContent=e.message||"お渡し完了を保存できませんでした。";}finally{setLoading(false);}}
@@ -3136,7 +3137,7 @@ body.repair-operation-demo-page .sidebar-footer{
         const detail = await fetchJson(
           `${API_BASE}/api/orders/${encodeURIComponent(orderId)}` +
           `?shop_code=${encodeURIComponent(state.shopCode)}` +
-          `&admin_key=${encodeURIComponent(state.adminKey)}`
+          ``
         );
 
         state.intakeOrderId = orderId;
@@ -4435,9 +4436,14 @@ body.repair-operation-demo-page .sidebar-footer{
       const timeout = setTimeout(() => controller.abort(), 20000);
 
       try {
+        const requestHeaders = new Headers(options.headers || {});
+        if (state.adminKey && String(url).startsWith(API_BASE) && String(url).includes("/api/admin/")) {
+          requestHeaders.set("X-Admin-Key", state.adminKey);
+        }
         const response = await fetch(url, {
           cache: "no-store",
           ...options,
+          headers: requestHeaders,
           signal: controller.signal,
         });
 

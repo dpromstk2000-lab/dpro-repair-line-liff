@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
+<meta name="dpro-frontend-version" content="REPAIR-FRONTEND-PR2-20260823" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
   <meta name="format-detection" content="telephone=no" />
@@ -2273,10 +2274,10 @@ body.repair-operation-demo-page .sidebar-footer{
       try {
         const [response, staffResponse] = await Promise.all([
           fetchJson(
-            `${API_BASE}/api/admin/dashboard?shop_code=${encodeURIComponent(state.shopCode)}&admin_key=${encodeURIComponent(state.adminKey)}`
+            `${API_BASE}/api/admin/dashboard?shop_code=${encodeURIComponent(state.shopCode)}`
           ),
           fetchJson(
-            `${API_BASE}/api/admin/staff?shop_code=${encodeURIComponent(state.shopCode)}&admin_key=${encodeURIComponent(state.adminKey)}`
+            `${API_BASE}/api/admin/staff?shop_code=${encodeURIComponent(state.shopCode)}`
           ),
         ]);
 
@@ -2446,7 +2447,7 @@ body.repair-operation-demo-page .sidebar-footer{
       try {
         const encodedOrderId = encodeURIComponent(orderId);
         const params =
-          `shop_code=${encodeURIComponent(state.shopCode)}&admin_key=${encodeURIComponent(state.adminKey)}`;
+          `shop_code=${encodeURIComponent(state.shopCode)}`;
 
         const [detail, estimates] = await Promise.all([
           fetchJson(`${API_BASE}/api/orders/${encodedOrderId}?${params}`),
@@ -3088,7 +3089,7 @@ body.repair-operation-demo-page .sidebar-footer{
 
       try {
         await fetchJson(
-          `${API_BASE}/api/work-logs/${encodeURIComponent(workLogId)}?shop_code=${encodeURIComponent(state.shopCode)}&admin_key=${encodeURIComponent(state.adminKey)}`,
+          `${API_BASE}/api/work-logs/${encodeURIComponent(workLogId)}?shop_code=${encodeURIComponent(state.shopCode)}`,
           { method: "DELETE" }
         );
         showToast("作業記録を削除しました。");
@@ -3228,7 +3229,7 @@ body.repair-operation-demo-page .sidebar-footer{
 
       try {
         await fetchJson(
-          `${API_BASE}/api/parts/${encodeURIComponent(partId)}?shop_code=${encodeURIComponent(state.shopCode)}&admin_key=${encodeURIComponent(state.adminKey)}`,
+          `${API_BASE}/api/parts/${encodeURIComponent(partId)}?shop_code=${encodeURIComponent(state.shopCode)}`,
           { method: "DELETE" }
         );
         showToast("部品情報を削除しました。");
@@ -3381,7 +3382,7 @@ body.repair-operation-demo-page .sidebar-footer{
         await fetchJson(
           `${API_BASE}/api/photos/${encodeURIComponent(photoId)}` +
           `?shop_code=${encodeURIComponent(state.shopCode)}` +
-          `&admin_key=${encodeURIComponent(state.adminKey)}`,
+          ``,
           {
             method: "DELETE",
           }
@@ -3472,7 +3473,7 @@ body.repair-operation-demo-page .sidebar-footer{
         await fetchJson(
           `${API_BASE}/api/accessories/${encodeURIComponent(accessoryId)}` +
           `?shop_code=${encodeURIComponent(state.shopCode)}` +
-          `&admin_key=${encodeURIComponent(state.adminKey)}`,
+          ``,
           {
             method: "DELETE",
           }
@@ -3973,9 +3974,14 @@ body.repair-operation-demo-page .sidebar-footer{
       const timeout = setTimeout(() => controller.abort(), 20000);
 
       try {
+        const requestHeaders = new Headers(options.headers || {});
+        if (state.adminKey && String(url).startsWith(API_BASE) && String(url).includes("/api/admin/")) {
+          requestHeaders.set("X-Admin-Key", state.adminKey);
+        }
         const response = await fetch(url, {
           cache: "no-store",
           ...options,
+          headers: requestHeaders,
           signal: controller.signal,
         });
 

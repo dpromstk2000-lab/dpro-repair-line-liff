@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
+<meta name="dpro-frontend-version" content="REPAIR-FRONTEND-PR2-20260823" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
   <meta name="format-detection" content="telephone=no" />
@@ -1071,7 +1072,7 @@
           fetchJson(
             `${API_BASE}/api/admin/system-check` +
             `?shop_code=${encodeURIComponent(state.shopCode)}` +
-            `&admin_key=${encodeURIComponent(state.adminKey)}`
+            ``
           ),
         ]);
 
@@ -1346,7 +1347,7 @@
         state.check = await fetchJson(
           `${API_BASE}/api/admin/system-check` +
           `?shop_code=${encodeURIComponent(state.shopCode)}` +
-          `&admin_key=${encodeURIComponent(state.adminKey)}`
+          ``
         );
 
         renderAll();
@@ -1417,9 +1418,14 @@
       const timeout = setTimeout(() => controller.abort(), 45000);
 
       try {
+        const requestHeaders = new Headers(options.headers || {});
+        if (state.adminKey && String(url).startsWith(API_BASE) && String(url).includes("/api/admin/")) {
+          requestHeaders.set("X-Admin-Key", state.adminKey);
+        }
         const response = await fetch(url, {
           cache: "no-store",
           ...options,
+          headers: requestHeaders,
           signal: controller.signal,
         });
 
