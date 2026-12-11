@@ -2098,9 +2098,21 @@ body.repair-operation-demo-page .sidebar-footer{
 
       clearAdminCodeInput();
 
-      // ブラウザやパスワード管理機能の遅延自動入力も消す。
-      setTimeout(clearAdminCodeInput, 80);
-      setTimeout(clearAdminCodeInput, 350);
+      // 遅延自動入力の消去はユーザーが入力を開始する前だけ行う。
+      // 入力中のDEMOコードを消さない（低速端末・タッチ操作対応）。
+      let userStartedCodeEntry = false;
+      const markCodeEntry = () => { userStartedCodeEntry = true; };
+      for (const event of ["focus", "pointerdown", "keydown", "beforeinput"]) {
+        el.adminCode.addEventListener(event, markCodeEntry, { once: true });
+      }
+      const clearUnattendedInput = () => {
+        if (!userStartedCodeEntry && document.activeElement !== el.adminCode &&
+            !el.loginPage.classList.contains("hidden") && !el.loginButton.disabled) {
+          clearAdminCodeInput();
+        }
+      };
+      setTimeout(clearUnattendedInput, 80);
+      setTimeout(clearUnattendedInput, 350);
     }
 
     function bindEvents() {
