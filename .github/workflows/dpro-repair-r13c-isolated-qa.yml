@@ -1,0 +1,82 @@
+name: DPRO REPAIR R13C isolated browser QA
+on:
+  push:
+    branches: [repair-r13c-qa]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          python -m pip install playwright pypdf
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Run isolated browser and PDF checks
+        run: |
+          python - <<'PYTEST'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          from threading import Thread
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          from functools import partial
+          from pypdf import PdfReader
+          import json, traceback
+          root=Path.cwd();out=root/'r13c-qa-evidence';out.mkdir(exist_ok=True)
+          class H(SimpleHTTPRequestHandler):
+           def log_message(self,*a):pass
+          server=ThreadingHTTPServer(('127.0.0.1',0),partial(H,directory=str(root)));Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}/';logs=[]
+          def check(name,fn):
+           try:fn();logs.append([name,'PASS']);print('PASS',name,flush=True)
+           except Exception as e:logs.append([name,'FAIL',str(e)]);print('FAIL',name,repr(e),flush=True);traceback.print_exc()
+          for name in ['owner-demo.html','owner.html','owner-ipad.html','owner-settings.html','index.html','member.html','system-check.html']:
+           def static():
+            source=(root/name).read_text();assert source.count('data-r13c-role="')==1;assert '操作サポート' in source;assert 'demoGuideNav' not in source
+           check('entry-source-'+name,static)
+          assert "connect-src 'none'" in (root/'owner-demo.html').read_text()
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(args=['--no-sandbox']);
+           for width in [1440,768,390,320]:
+            c=b.new_context(viewport={'width':width,'height':900 if width>650 else 740},has_touch=width<650);external=[];errors=[];c.set_default_timeout(10000)
+            c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else (external.append(r.request.url),r.abort()))
+            page=c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+            def demo():
+             page.goto(base+'owner-demo.html');page.locator('#adminCode').click();page.locator('#adminCode').fill('1234');page.wait_for_timeout(400);assert page.locator('#adminCode').input_value()=='1234','typed code erased by delayed clear';page.locator('#loginButton').click();page.locator('#appShell:not(.hidden)').wait_for();page.locator('.r13c-entry').click();page.locator('#r13cSupport[open]').wait_for();assert page.locator('.r13c-entry').count()==1;assert page.locator('.r13c-card').count()==3;assert page.locator('.r13c-cards').evaluate('(e)=>getComputedStyle(e).gridTemplateColumns.split(" ").length')==(3 if width>650 else 1);page.screenshot(path=str(out/f'popup-{width}.png'));page.keyboard.press('Escape');assert not page.locator('#r13cSupport').is_visible();page.locator('.r13c-entry').click();
+             with page.expect_popup() as pop:page.locator('.r13c-blue').click()
+             guide=pop.value;guide.wait_for_load_state();assert guide.locator('[data-role=owner]').get_attribute('aria-pressed')=='true';guide.close();page.locator('.r13c-entry').click();
+             with page.expect_popup() as pop:page.locator('.r13c-yellow').click()
+             manual=pop.value;manual.wait_for_load_state();assert manual.locator('#paper h2').is_visible();manual.close();page.locator('.r13c-entry').click();page.locator('#r13cStart').click();
+             for i in range(15):
+              page.locator('.r13c-tour [data-title]').filter(has_text=f'{i+1}/15').wait_for();target=page.locator('.r13c-target');assert target.count()==1,(i,page.locator('.r13c-tour-text').inner_text());r=target.bounding_box();q=page.locator('.r13c-tour').bounding_box();assert q['x']>=0 and q['y']>=0 and q['x']+q['width']<=width+1,(i,q);overlap=max(0,min(r['x']+r['width'],q['x']+q['width'])-max(r['x'],q['x']))*max(0,min(r['y']+r['height'],q['y']+q['height'])-max(r['y'],q['y']));assert overlap<1,(i,overlap,r,q);page.locator('.r13c-tour [data-next]').click()
+             assert page.locator('.r13c-tour').count()==0;assert not errors,errors;assert not external,external
+            check(f'demo-{width}: login,popup,2 tabs,15 steps,overlap,network',demo);c.close()
+           c=b.new_context(viewport={'width':1440,'height':900});c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort());page=c.new_page()
+           for role in ['owner','ipad','settings','intake','member','check']:
+            def docs():
+             page.goto(base+'demo-guide.html?role='+role);assert page.locator(f'[data-role={role}]').get_attribute('aria-pressed')=='true';count=page.locator('#toc button').count();assert count>0
+             for i in range(count):page.locator('#toc button').nth(i).click();assert page.locator('#detail h3').first.is_visible()
+             page.goto(base+'repair-manual.html?role='+role);page.evaluate('() => { window.__prints=0; window.print=()=>{window.__prints+=1;}; }');assert page.evaluate('window.__prints')==0,'print spy initialized incorrectly';
+             for mode in ['quick','full']:
+              page.locator('#'+mode).click();page.locator('#print').click();pdf=out/f'{role}-{mode}.pdf';page.pdf(path=str(pdf),prefer_css_page_size=True);reader=PdfReader(pdf);assert (len(reader.pages)==1 if mode=='quick' else len(reader.pages)>=1),(role,mode,'pages',len(reader.pages));assert all(abs(float(x.mediabox.width)-595)<3 and abs(float(x.mediabox.height)-842)<3 for x in reader.pages),(role,mode,'A4 size');assert page.locator('#paper article').count()==(min(count,4) if mode=='quick' else count),(role,mode,'article count')
+             assert page.evaluate('window.__prints')==2,('print button calls',page.evaluate('window.__prints'))
+            check('docs-'+role,docs)
+           b.close()
+          (out/'test-results.json').write_text(json.dumps(logs,ensure_ascii=False,indent=2))
+          
+          if any(x[1] != "PASS" for x in logs): raise SystemExit(1)
+          PYTEST
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: repair-r13c-qa-${{ github.sha }}
+          path: r13c-qa-evidence/
+          if-no-files-found: warn
