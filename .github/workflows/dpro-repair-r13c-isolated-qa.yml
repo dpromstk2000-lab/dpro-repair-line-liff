@@ -30,14 +30,14 @@ jobs:
           from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
           from functools import partial
           from pypdf import PdfReader
-          import json
+          import json, traceback
           root=Path.cwd();out=root/'r13c-qa-evidence';out.mkdir(exist_ok=True)
           class H(SimpleHTTPRequestHandler):
            def log_message(self,*a):pass
           server=ThreadingHTTPServer(('127.0.0.1',0),partial(H,directory=str(root)));Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}/';logs=[]
           def check(name,fn):
            try:fn();logs.append([name,'PASS']);print('PASS',name,flush=True)
-           except Exception as e:logs.append([name,'FAIL',str(e)]);print('FAIL',name,str(e)[:350],flush=True)
+           except Exception as e:logs.append([name,'FAIL',str(e)]);print('FAIL',name,repr(e),flush=True);traceback.print_exc()
           for name in ['owner-demo.html','owner.html','owner-ipad.html','owner-settings.html','index.html','member.html','system-check.html']:
            def static():
             source=(root/name).read_text();assert source.count('data-r13c-role="')==1;assert '操作サポート' in source;assert 'demoGuideNav' not in source
@@ -50,7 +50,7 @@ jobs:
             c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else (external.append(r.request.url),r.abort()))
             page=c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
             def demo():
-             page.goto(base+'owner-demo.html');page.locator('#adminCode').click();page.locator('#adminCode').fill('1234');page.locator('#loginButton').click();page.locator('#appShell:not(.hidden)').wait_for();page.locator('.r13c-entry').click();page.locator('#r13cSupport[open]').wait_for();assert page.locator('.r13c-entry').count()==1;assert page.locator('.r13c-card').count()==3;assert page.locator('.r13c-cards').evaluate('(e)=>getComputedStyle(e).gridTemplateColumns.split(" ").length')==(3 if width>650 else 1);page.screenshot(path=str(out/f'popup-{width}.png'));page.keyboard.press('Escape');assert not page.locator('#r13cSupport').is_visible();page.locator('.r13c-entry').click();
+             page.goto(base+'owner-demo.html');page.locator('#adminCode').click();page.locator('#adminCode').fill('1234');page.wait_for_timeout(400);assert page.locator('#adminCode').input_value()=='1234','typed code erased by delayed clear';page.locator('#loginButton').click();page.locator('#appShell:not(.hidden)').wait_for();page.locator('.r13c-entry').click();page.locator('#r13cSupport[open]').wait_for();assert page.locator('.r13c-entry').count()==1;assert page.locator('.r13c-card').count()==3;assert page.locator('.r13c-cards').evaluate('(e)=>getComputedStyle(e).gridTemplateColumns.split(" ").length')==(3 if width>650 else 1);page.screenshot(path=str(out/f'popup-{width}.png'));page.keyboard.press('Escape');assert not page.locator('#r13cSupport').is_visible();page.locator('.r13c-entry').click();
              with page.expect_popup() as pop:page.locator('.r13c-blue').click()
              guide=pop.value;guide.wait_for_load_state();assert guide.locator('[data-role=owner]').get_attribute('aria-pressed')=='true';guide.close();page.locator('.r13c-entry').click();
              with page.expect_popup() as pop:page.locator('.r13c-yellow').click()
@@ -64,10 +64,10 @@ jobs:
             def docs():
              page.goto(base+'demo-guide.html?role='+role);assert page.locator(f'[data-role={role}]').get_attribute('aria-pressed')=='true';count=page.locator('#toc button').count();assert count>0
              for i in range(count):page.locator('#toc button').nth(i).click();assert page.locator('#detail h3').first.is_visible()
-             page.goto(base+'repair-manual.html?role='+role);page.evaluate('window.print=()=>window.__prints=(window.__prints||0)+1');
+             page.goto(base+'repair-manual.html?role='+role);page.evaluate('() => { window.__prints=0; window.print=()=>{window.__prints+=1;}; }');assert page.evaluate('window.__prints')==0,'print spy initialized incorrectly';
              for mode in ['quick','full']:
-              page.locator('#'+mode).click();page.locator('#print').click();pdf=out/f'{role}-{mode}.pdf';page.pdf(path=str(pdf),prefer_css_page_size=True);reader=PdfReader(pdf);assert (len(reader.pages)==1 if mode=='quick' else len(reader.pages)>=1);assert all(abs(float(x.mediabox.width)-595)<3 and abs(float(x.mediabox.height)-842)<3 for x in reader.pages);assert page.locator('#paper article').count()==(min(count,4) if mode=='quick' else count)
-             assert page.evaluate('window.__prints')==2
+              page.locator('#'+mode).click();page.locator('#print').click();pdf=out/f'{role}-{mode}.pdf';page.pdf(path=str(pdf),prefer_css_page_size=True);reader=PdfReader(pdf);assert (len(reader.pages)==1 if mode=='quick' else len(reader.pages)>=1),(role,mode,'pages',len(reader.pages));assert all(abs(float(x.mediabox.width)-595)<3 and abs(float(x.mediabox.height)-842)<3 for x in reader.pages),(role,mode,'A4 size');assert page.locator('#paper article').count()==(min(count,4) if mode=='quick' else count),(role,mode,'article count')
+             assert page.evaluate('window.__prints')==2,('print button calls',page.evaluate('window.__prints'))
             check('docs-'+role,docs)
            b.close()
           (out/'test-results.json').write_text(json.dumps(logs,ensure_ascii=False,indent=2))
