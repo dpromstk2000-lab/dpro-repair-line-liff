@@ -837,6 +837,7 @@ body.repair-operation-demo-page .sidebar-footer{
 
 <meta name="robots" content="noindex,nofollow,noarchive">
 <link rel="canonical" href="https://dpro-shop.com/systems/repair">
+<link rel="stylesheet" href="repair-r13c.css">
 </head>
 <body class="repair-operation-demo-page">
 <section class="repair-operation-demo-banner" aria-label="公開操作デモの案内">
@@ -846,7 +847,7 @@ body.repair-operation-demo-page .sidebar-footer{
     <span>架空情報だけを使用し、実在する氏名・電話番号・修理品情報は入力しないでください。</span>
   </div>
   <div class="repair-operation-demo-actions">
-    <a href="demo-guide.html">公開デモ画面一覧</a>
+    <a href="owner-demo.html">独立公開DEMO</a>
     <a href="https://dpro-shop.com/systems/repair">公式の機能説明</a>
   </div>
 </section>
@@ -883,7 +884,8 @@ body.repair-operation-demo-page .sidebar-footer{
         <strong>3</strong>
         内容確認
       </div>
-    </nav>
+    <button type="button" class="r13c-entry" data-r13c-role="intake">操作サポート</button>
+</nav>
 
     <form id="repairForm" novalidate>
       <section id="step1" data-step-panel="1">
@@ -2304,5 +2306,6 @@ body.repair-operation-demo-page .sidebar-footer{
       return JSON.parse(JSON.stringify(value));
     }
   </script>
+<script src="repair-r13c.js"></script>
 </body>
 </html>
